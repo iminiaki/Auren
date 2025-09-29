@@ -3,6 +3,7 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --accent: #a30098;
 }
 
 @theme inline {
@@ -16,6 +17,7 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --accent: #a30098;
   }
 }
 
@@ -24,3 +26,21 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --color-border: color-mix(in oklab, var(--foreground) 18%, transparent);
+  --color-card: color-mix(in oklab, var(--background) 100%, transparent);
+  --color-card-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: color-mix(in oklab, var(--foreground) 70%, transparent);
+}
+
+.text-muted-foreground { color: var(--color-muted-foreground); }
+.bg-card { background-color: var(--color-card); }
+.text-card-foreground { color: var(--color-card-foreground); }
+.border-border { border-color: var(--color-border); }
+.bg-background { background-color: var(--color-background); }
+.text-foreground { color: var(--color-foreground); }
