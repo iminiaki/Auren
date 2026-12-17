@@ -1,4 +1,5 @@
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import { migrations } from "./migrations";
 import path from "path";
 import { buildConfig } from "payload";
 import { fileURLToPath } from "url";
@@ -35,6 +36,9 @@ export default buildConfig({
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL || "" },
+    // Development syncs the schema automatically; production (Railway) applies these on startup.
+    // After changing a collection, run `npx payload migrate:create <name>` before deploying.
+    prodMigrations: migrations,
   }),
   graphQL: { disable: true },
 });
