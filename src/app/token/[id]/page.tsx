@@ -1,20 +1,30 @@
-import { notFound } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ExternalLink, FileText, TrendingUp, TrendingDown } from "lucide-react";
+import { cache } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
+import { notFound } from "next/navigation";
+import { AtSign, ChevronRight, Code, ExternalLink, FileText, Globe, Send } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 import { PriceChart } from "@/components/price-chart";
+import { PriceChange } from "@/components/price-change";
+import { CoinIcon } from "@/components/coin-icon";
+import { ExpandableText } from "@/components/expandable-text";
+import { formatCompact, formatDate, formatPercent, formatPrice, formatSupply } from "@/lib/format";
 
 type TokenData = {
   id: string;
   symbol: string;
   name: string;
   image: string;
+  rank: number | null;
+  categories: string[];
   current_price: number;
-  price_change_percentage_24h: number;
+  change: { h1?: number; h24?: number; d7?: number; d30?: number; y1?: number };
   market_cap: number;
+  fdv: number;
   total_volume: number;
   high_24h: number;
   low_24h: number;
@@ -23,308 +33,310 @@ type TokenData = {
   max_supply: number;
   ath: number;
   ath_change_percentage: number;
+  ath_date?: string;
   atl: number;
   atl_change_percentage: number;
+  atl_date?: string;
   description: string;
-  whitepaper_url?: string;
-  website_url?: string;
-  github_url?: string;
-  twitter_url?: string;
-  telegram_url?: string;
+  links: { label: string; href: string; icon: "web" | "paper" | "github" | "x" | "telegram" | "explorer" }[];
 };
 
-async function getTokenData(id: string): Promise<TokenData | null> {
-  try {
-    // Try to get detailed token data from CoinGecko
-    const response = await fetch(
-      `https://api.coingecko.com/api/v3/coins/${id}?localization=false&tickers=false&market_data=true&community_data=true&developer_data=true&sparkline=false`,
-      { next: { revalidate: 300 } } // Cache for 5 minutes
-    );
-    
-    if (!response.ok) return null;
-    
-    const data = await response.json();
-    
-    return {
-      id: data.id,
-      symbol: data.symbol?.toUpperCase() || "",
-      name: data.name || "",
-      image: data.image?.large || data.image?.small || "",
-      current_price: data.market_data?.current_price?.usd || 0,
-      price_change_percentage_24h: data.market_data?.price_change_percentage_24h || 0,
-      market_cap: data.market_data?.market_cap?.usd || 0,
-      total_volume: data.market_data?.total_volume?.usd || 0,
-      high_24h: data.market_data?.high_24h?.usd || 0,
-      low_24h: data.market_data?.low_24h?.usd || 0,
-      circulating_supply: data.market_data?.circulating_supply || 0,
-      total_supply: data.market_data?.total_supply || 0,
-      max_supply: data.market_data?.max_supply || 0,
-      ath: data.market_data?.ath?.usd || 0,
-      ath_change_percentage: data.market_data?.ath_change_percentage?.usd || 0,
-      atl: data.market_data?.atl?.usd || 0,
-      atl_change_percentage: data.market_data?.atl_change_percentage?.usd || 0,
-      description: data.description?.en || "",
-      whitepaper_url: data.links?.whitepaper || "",
-      website_url: data.links?.homepage?.[0] || "",
-      github_url: data.links?.repos_url?.github?.[0] || "",
-      twitter_url: data.links?.twitter_screen_name ? `https://twitter.com/${data.links.twitter_screen_name}` : "",
-      telegram_url: data.links?.telegram_channel_identifier ? `https://t.me/${data.links.telegram_channel_identifier}` : "",
-    };
-  } catch (error) {
-    console.error("Error fetching token data:", error);
-    return null;
-  }
+const getTokenData = cache(async (id: string): Promise<TokenData | null> => {
+  const res = await fetch(
+    `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`,
+    { next: { revalidate: 120 } }
+  );
+  // Only a real 404 means "no such token"; rate limits (429) or outages go to error.tsx with a retry.
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`CoinGecko responded with ${res.status}`);
+  const d = await res.json();
+  const m = d.market_data ?? {};
+  const usd = (o: Record<string, number> | undefined) => Number(o?.usd ?? 0);
+
+  const links: TokenData["links"] = [];
+  const home = d.links?.homepage?.find((u: string) => u);
+  if (home) links.push({ label: "Website", href: home, icon: "web" });
+  if (d.links?.whitepaper) links.push({ label: "Whitepaper", href: d.links.whitepaper, icon: "paper" });
+  const explorer = d.links?.blockchain_site?.find((u: string) => u);
+  if (explorer) links.push({ label: "Explorer", href: explorer, icon: "explorer" });
+  const gh = d.links?.repos_url?.github?.find((u: string) => u);
+  if (gh) links.push({ label: "GitHub", href: gh, icon: "github" });
+  if (d.links?.twitter_screen_name)
+    links.push({ label: "X (Twitter)", href: `https://x.com/${d.links.twitter_screen_name}`, icon: "x" });
+  if (d.links?.telegram_channel_identifier)
+    links.push({ label: "Telegram", href: `https://t.me/${d.links.telegram_channel_identifier}`, icon: "telegram" });
+
+  return {
+    id: d.id,
+    symbol: (d.symbol ?? "").toUpperCase(),
+    name: d.name ?? "",
+    image: d.image?.large || d.image?.small || "",
+    rank: d.market_cap_rank ?? null,
+    categories: (d.categories ?? []).filter(Boolean).slice(0, 3),
+    current_price: usd(m.current_price),
+    change: {
+      h1: m.price_change_percentage_1h_in_currency?.usd,
+      h24: m.price_change_percentage_24h,
+      d7: m.price_change_percentage_7d,
+      d30: m.price_change_percentage_30d,
+      y1: m.price_change_percentage_1y,
+    },
+    market_cap: usd(m.market_cap),
+    fdv: usd(m.fully_diluted_valuation),
+    total_volume: usd(m.total_volume),
+    high_24h: usd(m.high_24h),
+    low_24h: usd(m.low_24h),
+    circulating_supply: Number(m.circulating_supply ?? 0),
+    total_supply: Number(m.total_supply ?? 0),
+    max_supply: Number(m.max_supply ?? 0),
+    ath: usd(m.ath),
+    ath_change_percentage: usd(m.ath_change_percentage),
+    ath_date: m.ath_date?.usd,
+    atl: usd(m.atl),
+    atl_change_percentage: usd(m.atl_change_percentage),
+    atl_date: m.atl_date?.usd,
+    description: stripHtml(d.description?.en ?? ""),
+    links,
+  };
+});
+
+/** CoinGecko descriptions contain raw <a> tags and entities. */
+function stripHtml(html: string) {
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .trim();
 }
 
-export default async function TokenPage({ params }: { params: { id: string } }) {
-  const token = await getTokenData(params.id);
-  
-  if (!token) {
-    notFound();
-  }
+const LINK_ICONS = {
+  web: Globe,
+  paper: FileText,
+  explorer: ExternalLink,
+  github: Code,
+  x: AtSign,
+  telegram: Send,
+};
 
-  const formatNumber = (num: number) => {
-    if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
-    if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-    if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`;
-    if (num >= 1e3) return `$${(num / 1e3).toFixed(2)}K`;
-    return `$${num.toFixed(2)}`;
-  };
+type Props = { params: Promise<{ id: string }> };
 
-  const formatPercentage = (num: number) => {
-    const sign = num >= 0 ? "+" : "";
-    return `${sign}${num.toFixed(2)}%`;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const t = await getTokenData(id);
+  if (!t) return { title: "Token not found" };
+  return {
+    title: `${t.name} (${t.symbol}) price`,
+    description: `Live ${t.name} price, market cap, chart and statistics.`,
   };
+}
+
+function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium tabular-nums">
+        {value}
+        {hint ? <div className="text-xs font-normal text-muted-foreground">{hint}</div> : null}
+      </dd>
+    </div>
+  );
+}
+
+export default async function TokenPage({ params }: Props) {
+  const { id } = await params;
+  const token = await getTokenData(id);
+  if (!token) notFound();
+
+  const rangePct =
+    token.high_24h > token.low_24h
+      ? ((token.current_price - token.low_24h) / (token.high_24h - token.low_24h)) * 100
+      : 50;
+  const supplyCap = token.max_supply || token.total_supply;
+  const supplyPct = supplyCap ? (token.circulating_supply / supplyCap) * 100 : null;
+
+  const perf = [
+    { label: "1h", value: token.change.h1 },
+    { label: "24h", value: token.change.h24 },
+    { label: "7d", value: token.change.d7 },
+    { label: "30d", value: token.change.d30 },
+    { label: "1y", value: token.change.y1 },
+  ];
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-4">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Markets
-          </Link>
-          
-          <div className="flex items-center gap-4">
-            <div className="relative">
-              <Image
-                src={token.image}
-                alt={token.name}
-                width={64}
-                height={64}
-                className="rounded-full ring-2 ring-border/20"
-              />
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-background"></div>
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">{token.name}</h1>
-              <p className="text-xl text-muted-foreground">{token.symbol}</p>
-            </div>
-            <Badge 
-              variant={token.price_change_percentage_24h >= 0 ? "default" : "destructive"}
-              className="text-sm px-3 py-1"
-            >
-              {token.price_change_percentage_24h >= 0 ? <TrendingUp className="w-4 h-4 mr-1" /> : <TrendingDown className="w-4 h-4 mr-1" />}
-              {formatPercentage(token.price_change_percentage_24h)}
-            </Badge>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Link href="/#markets" className="hover:text-foreground">
+          Markets
+        </Link>
+        <ChevronRight className="size-3.5" />
+        <span className="text-foreground">{token.name}</span>
+      </nav>
+
+      {/* Header */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <CoinIcon src={token.image} name={token.name} symbol={token.symbol} className="size-12" />
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{token.name}</h1>
+            <Badge variant="secondary" className="font-mono">{token.symbol}</Badge>
+            {token.rank ? <Badge variant="outline">Rank #{token.rank}</Badge> : null}
           </div>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <span className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+              {formatPrice(token.current_price)}
+            </span>
+            <PriceChange value={token.change.h24} variant="pill" className="text-base" />
+            <span className="text-sm text-muted-foreground">24h</span>
+          </div>
+          {token.categories.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {token.categories.map((c) => (
+                <Badge key={c} variant="outline" className="font-normal text-muted-foreground">
+                  {c}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Price Chart */}
+        <div className="w-full max-w-sm space-y-2">
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>24h low</span>
+            <span>24h high</span>
+          </div>
+          <Progress value={Math.max(0, Math.min(100, rangePct))} className="h-1.5" aria-label="Current price within 24h range" />
+          <div className="flex justify-between text-sm font-medium tabular-nums">
+            <span>{formatPrice(token.low_24h)}</span>
+            <span>{formatPrice(token.high_24h)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Main column */}
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>{token.symbol} to USD chart</CardTitle>
+              <CardDescription>Historical price in US dollars</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PriceChart id={token.id} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Performance</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 divide-x overflow-hidden rounded-lg border sm:grid-cols-5">
+                {perf.map((p, i) => (
+                  <div
+                    key={p.label}
+                    className={`flex flex-col items-center gap-1 p-3 ${i >= 3 ? "border-t sm:border-t-0" : ""}`}
+                  >
+                    <span className="text-xs text-muted-foreground uppercase">{p.label}</span>
+                    <PriceChange value={p.value} className="text-sm" />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {token.description && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5" />
-                  Price Chart
-                </CardTitle>
+                <CardTitle>About {token.name}</CardTitle>
               </CardHeader>
               <CardContent>
-                <PriceChart id={token.id} days={90} />
+                <ExpandableText text={token.description} />
               </CardContent>
             </Card>
+          )}
+        </div>
 
-            {/* Token Details */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-5 h-5" />
-                  Token Details
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {token.description && (
-                  <div>
-                    <h3 className="font-semibold text-foreground mb-2">Description</h3>
-                    <p className="text-muted-foreground leading-relaxed">
-                      {token.description}
+        {/* Sidebar */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Statistics</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="divide-y">
+                <Stat label="Market cap" value={formatCompact(token.market_cap)} />
+                <Stat label="Fully diluted valuation" value={formatCompact(token.fdv)} />
+                <Stat label="24h trading volume" value={formatCompact(token.total_volume)} />
+                <Stat
+                  label="Volume / market cap"
+                  value={token.market_cap ? (token.total_volume / token.market_cap).toFixed(4) : "—"}
+                />
+              </dl>
+              <Separator className="my-3" />
+              <div className="space-y-2 py-1">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Circulating supply</span>
+                  <span className="font-medium tabular-nums">{formatSupply(token.circulating_supply, token.symbol)}</span>
+                </div>
+                {supplyPct != null && (
+                  <>
+                    <Progress value={Math.min(100, supplyPct)} className="h-1.5" aria-label="Circulating supply share" />
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {supplyPct.toFixed(1)}% of {token.max_supply ? "max" : "total"} supply
                     </p>
-                  </div>
+                  </>
                 )}
+              </div>
+              <dl className="divide-y">
+                <Stat label="Total supply" value={formatSupply(token.total_supply)} />
+                <Stat label="Max supply" value={token.max_supply ? formatSupply(token.max_supply) : "∞"} />
+              </dl>
+            </CardContent>
+          </Card>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-foreground">Market Data</h3>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Market Cap</span>
-                        <span className="font-medium">{formatNumber(token.market_cap)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">24h Volume</span>
-                        <span className="font-medium">{formatNumber(token.total_volume)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">24h High</span>
-                        <span className="font-medium">{formatNumber(token.high_24h)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">24h Low</span>
-                        <span className="font-medium">{formatNumber(token.low_24h)}</span>
-                      </div>
-                    </div>
-                  </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Price history</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="divide-y">
+                <Stat
+                  label="All-time high"
+                  value={formatPrice(token.ath)}
+                  hint={token.ath_date ? formatDate(Date.parse(token.ath_date)) : undefined}
+                />
+                <Stat label="From ATH" value={<PriceChange value={token.ath_change_percentage} />} />
+                <Stat
+                  label="All-time low"
+                  value={formatPrice(token.atl)}
+                  hint={token.atl_date ? formatDate(Date.parse(token.atl_date)) : undefined}
+                />
+                <Stat label="From ATL" value={<span className="text-success">{formatPercent(token.atl_change_percentage)}</span>} />
+              </dl>
+            </CardContent>
+          </Card>
 
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-foreground">Supply</h3>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Circulating Supply</span>
-                        <span className="font-medium">{token.circulating_supply.toLocaleString()}</span>
-                      </div>
-                      {token.total_supply > 0 && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Total Supply</span>
-                          <span className="font-medium">{token.total_supply.toLocaleString()}</span>
-                        </div>
-                      )}
-                      {token.max_supply > 0 && (
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Max Supply</span>
-                          <span className="font-medium">{token.max_supply.toLocaleString()}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-foreground">All-Time High</h3>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Price</span>
-                        <span className="font-medium">{formatNumber(token.ath)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Change from ATH</span>
-                        <span className="font-medium text-rose-500">{formatPercentage(token.ath_change_percentage)}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-foreground">All-Time Low</h3>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Price</span>
-                        <span className="font-medium">{formatNumber(token.atl)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Change from ATL</span>
-                        <span className="font-medium text-emerald-500">{formatPercentage(token.atl_change_percentage)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Quick Stats */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Stats</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="text-center">
-                  <div className="text-3xl font-bold text-foreground mb-1">
-                    {formatNumber(token.current_price)}
-                  </div>
-                  <div className="text-sm text-muted-foreground">Current Price</div>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="text-center p-3 bg-muted/20 rounded-lg">
-                    <div className="text-lg font-semibold text-foreground">
-                      {formatNumber(token.market_cap)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">Market Cap</div>
-                  </div>
-                  <div className="text-center p-3 bg-muted/20 rounded-lg">
-                    <div className="text-lg font-semibold text-foreground">
-                      {formatNumber(token.total_volume)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">24h Volume</div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Links */}
+          {token.links.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle>Links</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                {token.website_url && (
-                  <Button variant="outline" className="w-full justify-start" asChild>
-                    <a href={token.website_url} target="_blank" rel="noopener noreferrer" className="flex items-center">
-                      <ExternalLink className="w-4 h-4 mr-2" />
-                      Website
-                    </a>
-                  </Button>
-                )}
-                {token.whitepaper_url && (
-                  <Button variant="outline" className="w-full justify-start" asChild>
-                    <a href={token.whitepaper_url} target="_blank" rel="noopener noreferrer" className="flex items-center">
-                      <FileText className="w-4 h-4 mr-2" />
-                      Whitepaper
-                    </a>
-                  </Button>
-                )}
-                {token.github_url && (
-                  <Button variant="outline" className="w-full justify-start" asChild>
-                    <a href={token.github_url} target="_blank" rel="noopener noreferrer" className="flex items-center">
-                      <ExternalLink className="w-4 h-4 mr-2" />
-                      GitHub
-                    </a>
-                  </Button>
-                )}
-                {token.twitter_url && (
-                  <Button variant="outline" className="w-full justify-start" asChild>
-                    <a href={token.twitter_url} target="_blank" rel="noopener noreferrer" className="flex items-center">
-                      <ExternalLink className="w-4 h-4 mr-2" />
-                      Twitter
-                    </a>
-                  </Button>
-                )}
-                {token.telegram_url && (
-                  <Button variant="outline" className="w-full justify-start" asChild>
-                    <a href={token.telegram_url} target="_blank" rel="noopener noreferrer" className="flex items-center">
-                      <ExternalLink className="w-4 h-4 mr-2" />
-                      Telegram
-                    </a>
-                  </Button>
-                )}
+              <CardContent className="flex flex-wrap gap-2">
+                {token.links.map((l) => {
+                  const Icon = LINK_ICONS[l.icon];
+                  return (
+                    <Button key={l.label} variant="outline" size="sm" asChild>
+                      <a href={l.href} target="_blank" rel="noopener noreferrer">
+                        <Icon /> {l.label}
+                      </a>
+                    </Button>
+                  );
+                })}
               </CardContent>
             </Card>
-          </div>
+          )}
         </div>
       </div>
     </div>

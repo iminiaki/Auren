@@ -1,328 +1,314 @@
 "use client";
 
 import * as React from "react";
-import useSWR, { useSWRConfig } from "swr";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import useSWRInfinite from "swr/infinite";
-import Image from "next/image";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { twMerge } from "tailwind-merge";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Loader2, RefreshCw, Search, SearchX, X } from "lucide-react";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CoinIcon } from "@/components/coin-icon";
+import { PriceChange } from "@/components/price-change";
+import { Sparkline } from "@/components/sparkline";
+import { useRates } from "@/hooks/use-rates";
+import { apiFetcher } from "@/lib/fetcher";
+import { formatCompact, formatPrice, type Quote } from "@/lib/format";
+import type { Coin } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-type Coin = {
-  id: string;
-  symbol: string;
-  name: string;
-  image: string;
-  current_price: number;
-  price_change_percentage_24h: number;
-  market_cap: number;
+const PER_PAGE = 50;
+type SortField = "rank" | "name" | "price" | "change" | "change7d" | "market_cap" | "volume";
+type View = "all" | "gainers" | "losers";
+
+const sortValue: Record<SortField, (c: Coin) => number | string> = {
+  rank: (c) => c.market_cap_rank ?? Number.MAX_SAFE_INTEGER,
+  name: (c) => c.name?.toLowerCase() ?? "",
+  price: (c) => c.current_price ?? 0,
+  change: (c) => c.price_change_percentage_24h ?? 0,
+  change7d: (c) => c.price_change_percentage_7d_in_currency ?? 0,
+  market_cap: (c) => c.market_cap ?? 0,
+  volume: (c) => c.total_volume ?? 0,
 };
 
-type Rates = {
-  usd_to_toman: number;
-};
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json());
-
-export function Markets({ className }: { className?: string }) {
-  const getKey = (pageIndex: number, previousPageData: Coin[] | null) => {
-    if (previousPageData && previousPageData.length === 0) return null;
-    const page = pageIndex + 1;
-    const perPage = 25;
-    return `/api/markets?page=${page}&per_page=${perPage}`;
-  };
-  const { data: pages, error, isLoading, size, setSize, isValidating } = useSWRInfinite<Coin[]>(
-    getKey,
-    async (url) => {
-      const res = await fetch(url, { cache: "no-store" });
-      const json = await res.json();
-      return json.data as Coin[];
-    },
-    { revalidateOnFocus: false }
+function SortHead({
+  sort,
+  onSort,
+  field,
+  children,
+  className,
+  align = "right",
+}: {
+  sort: { field: SortField; dir: "asc" | "desc" };
+  onSort: (f: SortField) => void;
+  field: SortField;
+  children: React.ReactNode;
+  className?: string;
+  align?: "left" | "right";
+}) {
+  const active = sort.field === field;
+  const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <TableHead
+      className={cn(align === "right" && "text-right", className)}
+      aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className={cn(
+          "inline-flex items-center gap-1 rounded-sm text-xs font-medium uppercase tracking-wide transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          active ? "text-foreground" : "text-muted-foreground",
+          align === "right" && "flex-row-reverse"
+        )}
+      >
+        {children}
+        <Icon className={cn("size-3.5", !active && "opacity-50")} />
+      </button>
+    </TableHead>
   );
-  const data = React.useMemo(() => (pages ? ([] as Coin[]).concat(...pages) : undefined), [pages]);
+}
 
-  const { data: rates } = useSWR<Rates>(
-    "/api/rates",
-    async (url) => {
-      const res = await fetch(url, { cache: "no-store" });
-      const json = await res.json();
-      return json.data as Rates;
-    },
-    { refreshInterval: 20 * 60 * 1000 } // Refetch every 20 minutes
+export function Markets() {
+  const router = useRouter();
+  const { tomanRate } = useRates();
+
+  const { data: pages, error, isLoading, size, setSize, isValidating, mutate } = useSWRInfinite<Coin[]>(
+    (i, prev) => (prev && prev.length === 0 ? null : `/api/markets?page=${i + 1}&per_page=${PER_PAGE}`),
+    apiFetcher,
+    { revalidateOnFocus: false, refreshInterval: 60_000, revalidateFirstPage: false }
   );
 
-  const [quote, setQuote] = React.useState<"USDT" | "TOMAN">("USDT");
+  const coins = React.useMemo(() => {
+    const seen = new Set<string>();
+    return (pages ?? []).flat().filter((c) => c && !seen.has(c.id) && seen.add(c.id));
+  }, [pages]);
+
+  const [quote, setQuote] = React.useState<Quote>("USD");
+  const [view, setView] = React.useState<View>("all");
   const [search, setSearch] = React.useState("");
-  const [sortField, setSortField] = React.useState<"name" | "price" | "change" | "market_cap">("market_cap");
-  const [sortDirection, setSortDirection] = React.useState<"asc" | "desc">("desc");
-  const [isLoadingMore, setIsLoadingMore] = React.useState(false);
+  const [sort, setSort] = React.useState<{ field: SortField; dir: "asc" | "desc" }>({ field: "rank", dir: "asc" });
 
-  const handleSort = (field: "name" | "price" | "change" | "market_cap") => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortDirection("desc");
-    }
-  };
+  const rate = tomanRate ?? 1;
+  const effectiveQuote: Quote = quote === "TOMAN" && tomanRate ? "TOMAN" : "USD";
 
-  const getSortIcon = (field: "name" | "price" | "change" | "market_cap") => {
-    if (sortField !== field) return <ChevronsUpDown className="h-4 w-4" />;
-    return sortDirection === "asc" ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />;
-  };
+  const rows = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = coins.filter((c) => !q || c.name?.toLowerCase().includes(q) || c.symbol?.toLowerCase().includes(q));
+    if (view === "gainers") list = list.filter((c) => c.price_change_percentage_24h > 0);
+    if (view === "losers") list = list.filter((c) => c.price_change_percentage_24h < 0);
 
-  // Infinite scroll observer
-  const loadMoreRef = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && !isValidating && !isLoadingMore) {
-          setIsLoadingMore(true);
-          setSize(size + 1).finally(() => setIsLoadingMore(false));
-        }
-      },
-      { threshold: 0.1 }
+    // Gainers/losers default to ordering by 24h change unless the user picked a column.
+    const field = view !== "all" && sort.field === "rank" ? "change" : sort.field;
+    const dir = view !== "all" && sort.field === "rank" ? (view === "gainers" ? "desc" : "asc") : sort.dir;
+    const get = sortValue[field];
+    return [...list].sort((a, b) => {
+      const av = get(a);
+      const bv = get(b);
+      const cmp = typeof av === "string" ? av.localeCompare(bv as string) : (av as number) - (bv as number);
+      return dir === "asc" ? cmp : -cmp;
+    });
+  }, [coins, search, view, sort]);
+
+  const toggleSort = (field: SortField) =>
+    setSort((s) =>
+      s.field === field
+        ? { field, dir: s.dir === "asc" ? "desc" : "asc" }
+        : { field, dir: field === "name" || field === "rank" ? "asc" : "desc" }
     );
 
-    if (loadMoreRef.current) {
-      observer.observe(loadMoreRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [isValidating, isLoadingMore, setSize, size]);
+  const lastPage = pages?.[pages.length - 1];
+  const reachedEnd = !!lastPage && lastPage.length < PER_PAGE;
+  const loadingMore = isValidating && !!pages && size > pages.length;
 
   return (
-    <section id="markets" className={twMerge("py-12 md:py-16", className)}>
+    <section id="markets" className="py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Card>
-          <CardHeader className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <CardTitle className="text-xl">Top Markets</CardTitle>
-            <div className="flex items-center gap-2 w-full md:w-auto">
+        <Card className="gap-0 overflow-hidden py-0">
+          <CardHeader className="border-b py-5 [.border-b]:pb-5">
+            <CardTitle className="text-xl">Markets</CardTitle>
+            <CardDescription>Cryptocurrency prices ranked by market capitalization.</CardDescription>
+            <CardAction>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      size="sm"
+                      value={effectiveQuote}
+                      onValueChange={(v) => v && setQuote(v as Quote)}
+                      aria-label="Quote currency"
+                    >
+                      <ToggleGroupItem value="USD" className="px-3">USD</ToggleGroupItem>
+                      <ToggleGroupItem value="TOMAN" disabled={!tomanRate} className="px-3">Toman</ToggleGroupItem>
+                    </ToggleGroup>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {tomanRate ? `1 USD ≈ ${Math.round(tomanRate).toLocaleString()} Toman` : "Toman rate unavailable"}
+                </TooltipContent>
+              </Tooltip>
+            </CardAction>
+          </CardHeader>
+
+          <div className="flex flex-col gap-3 border-b px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <Tabs value={view} onValueChange={(v) => setView(v as View)}>
+              <TabsList>
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="gainers">Gainers</TabsTrigger>
+                <TabsTrigger value="losers">Losers</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <div className="relative sm:w-72">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Search token..."
-                className="md:w-56 flex-shrink-0"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter loaded tokens…"
+                aria-label="Filter tokens"
+                className="h-9 pr-8 pl-9"
               />
-              <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 flex-shrink-0">
+              {search && (
                 <button
                   type="button"
-                  aria-pressed={quote === "USDT"}
-                  onClick={() => setQuote("USDT")}
-                  className={twMerge(
-                    "px-3 py-1.5 text-sm rounded-md transition-all",
-                    quote === "USDT"
-                      ? "bg-primary text-primary-foreground shadow-lg font-semibold ring-2 ring-primary ring-offset-1"
-                      : "text-muted-foreground hover:bg-muted/50"
-                  )}
+                  onClick={() => setSearch("")}
+                  aria-label="Clear filter"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
                 >
-                  Tether
+                  <X className="size-4" />
                 </button>
-                <button
-                  type="button"
-                  aria-pressed={quote === "TOMAN"}
-                  onClick={() => setQuote("TOMAN")}
-                  disabled={!rates?.usd_to_toman}
-                  className={twMerge(
-                    "px-3 py-1.5 text-sm rounded-md transition-all",
-                    quote === "TOMAN"
-                      ? "bg-primary text-primary-foreground shadow-lg font-semibold ring-2 ring-primary ring-offset-1"
-                      : "text-muted-foreground hover:bg-muted/50",
-                    !rates?.usd_to_toman ? "opacity-60 cursor-not-allowed" : ""
-                  )}
-                >
-                  Toman
-                </button>
-              </div>
+              )}
             </div>
-          </CardHeader>
-          <CardContent>
-            {error && <p className="text-red-500">Failed to load markets.</p>}
-            {isLoading && (
-              <div className="py-8 text-center text-muted-foreground">Loading prices…</div>
-            )}
-            {!isLoading && data && (
-              <div className="overflow-hidden rounded-xl border border-border/20 bg-gradient-to-br from-card/50 to-card shadow-xl backdrop-blur-sm">
-              <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="border-b border-border/30 bg-gradient-to-r from-muted/30 to-muted/10">
-                        <TableHead 
-                          className="w-[45%] md:w-[40%] cursor-pointer hover:bg-muted/40 transition-all duration-200 py-4"
-                          onClick={() => handleSort("name")}
-                        >
-                          <div className="flex items-center gap-2 font-semibold text-foreground/90">
-                            <span className="text-sm uppercase tracking-wider">Pair</span>
-                            {getSortIcon("name")}
-                          </div>
-                        </TableHead>
-                        <TableHead 
-                          className="min-w-[160px] cursor-pointer hover:bg-muted/40 transition-all duration-200 py-4"
-                          onClick={() => handleSort("price")}
-                        >
-                          <div className="flex items-center gap-2 font-semibold text-foreground/90">
-                            <span className="text-sm uppercase tracking-wider">Price</span>
-                            {getSortIcon("price")}
-                          </div>
-                        </TableHead>
-                        <TableHead 
-                          className="min-w-[100px] cursor-pointer hover:bg-muted/40 transition-all duration-200 py-4"
-                          onClick={() => handleSort("change")}
-                        >
-                          <div className="flex items-center gap-2 font-semibold text-foreground/90">
-                            <span className="text-sm uppercase tracking-wider">24h</span>
-                            {getSortIcon("change")}
-                          </div>
-                        </TableHead>
-                        <TableHead 
-                          className="min-w-[180px] cursor-pointer hover:bg-muted/40 transition-all duration-200 py-4"
-                          onClick={() => handleSort("market_cap")}
-                        >
-                          <div className="flex items-center gap-2 font-semibold text-foreground/90">
-                            <span className="text-sm uppercase tracking-wider">Market Cap</span>
-                            {getSortIcon("market_cap")}
-                          </div>
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data
-                        .filter((c) =>
-                          search.trim()
-                            ? c.name.toLowerCase().includes(search.toLowerCase()) ||
-                              c.symbol.toLowerCase().includes(search.toLowerCase())
-                            : true
-                        )
-                        .sort((a, b) => {
-                          let aVal: string | number;
-                          let bVal: string | number;
-                          
-                          switch (sortField) {
-                            case "name":
-                              aVal = a.name.toLowerCase();
-                              bVal = b.name.toLowerCase();
-                              break;
-                            case "price":
-                              aVal = a.current_price;
-                              bVal = b.current_price;
-                              break;
-                            case "change":
-                              aVal = a.price_change_percentage_24h;
-                              bVal = b.price_change_percentage_24h;
-                              break;
-                            case "market_cap":
-                              aVal = a.market_cap;
-                              bVal = b.market_cap;
-                              break;
-                            default:
-                              return 0;
-                          }
-                          
-                          if (typeof aVal === "string" && typeof bVal === "string") {
-                            return sortDirection === "asc" 
-                              ? aVal.localeCompare(bVal)
-                              : bVal.localeCompare(aVal);
-                          }
-                          
-                          if (typeof aVal === "number" && typeof bVal === "number") {
-                            return sortDirection === "asc" 
-                              ? aVal - bVal
-                              : bVal - aVal;
-                          }
-                          
-                          return 0;
-                        })
-                        .map((coin, index) => (
-                        <TableRow 
-                          key={coin.id} 
-                          className="group hover:bg-gradient-to-r hover:from-muted/20 hover:to-muted/5 transition-all duration-300 border-b border-border/10 hover:border-border/20 hover:shadow-sm cursor-pointer"
-                          onClick={() => window.location.href = `/token/${coin.id}`}
-                        >
-                          <TableCell className="py-4">
-                            <div className="flex items-center gap-4">
-                              <div className="relative">
-                                <Image 
-                                  src={coin.image || "/placeholder-token.png"} 
-                                  alt={coin.name || "Token"} 
-                                  width={36} 
-                                  height={36} 
-                                  className="rounded-full ring-2 ring-border/20 group-hover:ring-primary/30 transition-all duration-300 shadow-sm" 
-                                  onError={(e) => {
-                                    e.currentTarget.src = "/placeholder-token.png";
-                                  }}
-                                />
-                                <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-background shadow-sm"></div>
-                              </div>
-                              {quote === "USDT" ? (
-                                <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-foreground group-hover:text-primary transition-colors duration-200">{coin.name || "Unknown"}</span>
-                                  <span className="text-muted-foreground/60">/</span>
-                                  <span className="uppercase text-muted-foreground/80 text-sm font-medium">Tether</span>
-                                </div>
-                              ) : (
-                                <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-foreground group-hover:text-primary transition-colors duration-200">{coin.name || "Unknown"}</span>
-                                  <span className="text-muted-foreground/60">/</span>
-                                  <span className="text-muted-foreground/80 text-sm font-medium">Toman</span>
-                                </div>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="py-4">
-                            <div className="font-semibold text-foreground group-hover:text-primary transition-colors duration-200">
-                              {quote === "USDT"
-                                ? `$${coin.current_price.toLocaleString()}`
-                                : rates?.usd_to_toman
-                                  ? `${Math.round(coin.current_price * rates.usd_to_toman).toLocaleString()} Toman`
-                                  : "—"}
-                            </div>
-                          </TableCell>
-                          <TableCell className="py-4">
-                            <div className={twMerge(
-                              "font-semibold px-3 py-1.5 rounded-full text-sm inline-flex items-center gap-1 transition-all duration-200",
-                              coin.price_change_percentage_24h >= 0 
-                                ? "text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100 dark:text-emerald-400 dark:bg-emerald-950/30" 
-                                : "text-rose-600 bg-rose-50 group-hover:bg-rose-100 dark:text-rose-400 dark:bg-rose-950/30"
-                            )}>
-                              {coin.price_change_percentage_24h >= 0 ? "↗" : "↘"}
-                          {coin.price_change_percentage_24h?.toFixed(2)}%
-                            </div>
-                          </TableCell>
-                          <TableCell className="py-4">
-                            <div className="text-muted-foreground group-hover:text-foreground transition-colors duration-200 font-medium">
-                              {quote === "USDT"
-                                ? `$${coin.market_cap.toLocaleString()}`
-                                : rates?.usd_to_toman
-                                  ? `${Math.round(coin.market_cap * rates.usd_to_toman).toLocaleString()} Toman`
-                                  : "—"}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                <div ref={loadMoreRef} className="flex items-center justify-center p-6 bg-gradient-to-r from-muted/10 to-muted/5 border-t border-border/20">
-                  {isValidating || isLoadingMore ? (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
-                      Loading more tokens...
-                    </div>
-                  ) : (
-                    <div className="text-muted-foreground/70 text-sm">Scroll for more tokens</div>
-                  )}
-                </div>
-              </div>
-            )}
-          </CardContent>
+          </div>
+
+          {error && !pages ? (
+            <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+              <p className="font-medium">Couldn&apos;t load market data</p>
+              <p className="text-sm text-muted-foreground">The price provider may be rate-limiting requests.</p>
+              <Button variant="outline" size="sm" onClick={() => mutate()}>
+                <RefreshCw /> Try again
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader className="bg-muted/40">
+                <TableRow className="hover:bg-transparent">
+                  <SortHead sort={sort} onSort={toggleSort} field="rank" align="left" className="hidden w-12 pl-6 sm:table-cell">#</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="name" align="left" className="pl-6 sm:pl-2">Name</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="price" className="pr-6 sm:pr-2">Price</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="change" className="hidden sm:table-cell">24h</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="change7d" className="hidden md:table-cell">7d</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="market_cap" className="hidden lg:table-cell">Market cap</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="volume" className="hidden xl:table-cell">Volume (24h)</SortHead>
+                  <TableHead className="hidden pr-6 text-right text-xs font-medium uppercase tracking-wide lg:table-cell">
+                    Last 7 days
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading &&
+                  Array.from({ length: 10 }).map((_, i) => (
+                    <TableRow key={i} className="hover:bg-transparent">
+                      <TableCell className="hidden pl-6 sm:table-cell"><Skeleton className="h-4 w-5" /></TableCell>
+                      <TableCell className="pl-6 sm:pl-2">
+                        <div className="flex items-center gap-3">
+                          <Skeleton className="size-8 rounded-full" />
+                          <Skeleton className="h-4 w-28" />
+                        </div>
+                      </TableCell>
+                      <TableCell><Skeleton className="ml-auto h-4 w-20" /></TableCell>
+                      <TableCell className="hidden sm:table-cell"><Skeleton className="ml-auto h-4 w-14" /></TableCell>
+                      <TableCell className="hidden md:table-cell"><Skeleton className="ml-auto h-4 w-14" /></TableCell>
+                      <TableCell className="hidden lg:table-cell"><Skeleton className="ml-auto h-4 w-20" /></TableCell>
+                      <TableCell className="hidden xl:table-cell"><Skeleton className="ml-auto h-4 w-20" /></TableCell>
+                      <TableCell className="hidden pr-6 lg:table-cell"><Skeleton className="ml-auto h-8 w-28" /></TableCell>
+                    </TableRow>
+                  ))}
+
+                {!isLoading && rows.length === 0 && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={8} className="py-16 text-center">
+                      <SearchX className="mx-auto mb-3 size-8 text-muted-foreground" />
+                      <p className="font-medium">No tokens match “{search}”</p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Try a different name, or press <kbd className="rounded border px-1 font-mono text-xs">⌘K</kbd> to
+                        search every token.
+                      </p>
+                    </TableCell>
+                  </TableRow>
+                )}
+
+                {rows.map((coin) => (
+                  <TableRow
+                    key={coin.id}
+                    className="group cursor-pointer"
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a")) return;
+                      router.push(`/token/${coin.id}`);
+                    }}
+                  >
+                    <TableCell className="hidden pl-6 text-muted-foreground tabular-nums sm:table-cell">
+                      {coin.market_cap_rank ?? "—"}
+                    </TableCell>
+                    <TableCell className="pl-6 sm:pl-2">
+                      <Link
+                        href={`/token/${coin.id}`}
+                        className="flex items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <CoinIcon src={coin.image} name={coin.name} symbol={coin.symbol} />
+                        <span className="flex max-w-[9.5rem] min-w-0 flex-col sm:max-w-[14rem] sm:flex-row sm:items-baseline sm:gap-2 xl:max-w-[18rem]">
+                          <span className="truncate font-medium group-hover:text-brand">{coin.name}</span>
+                          <span className="text-xs uppercase text-muted-foreground">{coin.symbol}</span>
+                        </span>
+                      </Link>
+                    </TableCell>
+                    <TableCell className="pr-6 text-right font-medium tabular-nums sm:pr-2">
+                      {formatPrice(coin.current_price, effectiveQuote, rate)}
+                      <PriceChange value={coin.price_change_percentage_24h} className="flex justify-end text-xs sm:hidden" />
+                    </TableCell>
+                    <TableCell className="hidden text-right sm:table-cell">
+                      <PriceChange value={coin.price_change_percentage_24h} />
+                    </TableCell>
+                    <TableCell className="hidden text-right md:table-cell">
+                      <PriceChange value={coin.price_change_percentage_7d_in_currency} />
+                    </TableCell>
+                    <TableCell className="hidden text-right tabular-nums lg:table-cell">
+                      {formatCompact(coin.market_cap, effectiveQuote, rate)}
+                    </TableCell>
+                    <TableCell className="hidden text-right tabular-nums text-muted-foreground xl:table-cell">
+                      {formatCompact(coin.total_volume, effectiveQuote, rate)}
+                    </TableCell>
+                    <TableCell className="hidden pr-6 lg:table-cell">
+                      <Sparkline data={coin.sparkline_in_7d?.price} className="ml-auto" />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+
+          {!!pages && !error && (
+            <div className="flex flex-col items-center justify-between gap-3 border-t bg-muted/20 px-6 py-4 sm:flex-row">
+              <p className="text-sm text-muted-foreground">
+                Showing <span className="font-medium text-foreground tabular-nums">{rows.length}</span> of{" "}
+                <span className="tabular-nums">{coins.length}</span> loaded tokens
+              </p>
+              {!reachedEnd && (
+                <Button variant="outline" size="sm" onClick={() => setSize(size + 1)} disabled={loadingMore}>
+                  {loadingMore ? <Loader2 className="animate-spin" /> : null}
+                  {loadingMore ? "Loading…" : `Load ${PER_PAGE} more`}
+                </Button>
+              )}
+            </div>
+          )}
         </Card>
       </div>
     </section>
   );
 }
-
-

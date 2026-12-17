@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 // Simple TTL cache for fiat rates
-type CacheEntry = { value: any; expiresAt: number };
+type CacheEntry = { value: { usd_to_toman: number }; expiresAt: number };
 let ratesCache: CacheEntry | null = null;
 const RATES_TTL_MS = 20 * 60 * 1000; // 20 minutes
 
@@ -36,9 +36,9 @@ export async function GET() {
         { cache: "no-store" }
       );
       if (!res.ok) throw new Error("navasan failed");
-      const json: any = await res.json();
+      const json = (await res.json()) as { usd_sell?: { value?: string | number } };
       // Expected shape: { usd_sell: { value: "11290", ... } }
-      const candidate = (json?.usd_sell?.value ?? json?.usd_sell) as string | number | undefined;
+      const candidate = json?.usd_sell?.value;
       const toman = Number(candidate);
       if (!Number.isFinite(toman) || toman! <= 0) throw new Error("navasan parse error");
       // Navasan returns toman already, no IRR->toman conversion needed

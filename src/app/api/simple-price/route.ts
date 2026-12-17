@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const revalidate = 45;
 
 // Simple in-memory TTL cache scoped to this server instance
-type CacheEntry = { value: any; expiresAt: number };
+type CacheEntry = { value: unknown; expiresAt: number };
 const simplePriceCache: Map<string, CacheEntry> = new Map();
 const SIMPLE_PRICE_TTL_MS = 30_000; // 30s TTL to smooth transient failures
 
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       { cache: "no-store" }
     );
     if (cg.ok) {
-      const data = await cg.json();
+      const data = (await cg.json()) as unknown;
       simplePriceCache.set(cacheKey, { value: data, expiresAt: now + SIMPLE_PRICE_TTL_MS });
       return NextResponse.json({ source: "coingecko", data }, { status: 200 });
     }
