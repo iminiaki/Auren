@@ -120,6 +120,8 @@ export const AUTH_MESSAGES = {
   "auth.err.daily_limit": "This would pass your daily withdrawal limit of ${limitUsd}.",
   "auth.err.price_unavailable": "Live prices are unavailable right now. Try again in a moment.",
   "auth.err.insufficient_funds": "Your balance is too low for this.",
+  "auth.err.nothing_to_convert": "There are no small balances to convert right now.",
+  "auth.err.not_small_balance": "Only balances worth less than ${max} can be converted.",
   "auth.err.network_closed": "Deposits on this network aren't open yet.",
   "auth.err.invalid_tx_hash": "Enter the transaction hash (ID) from your wallet.",
   "auth.err.tx_hash_used": "This transaction hash was already submitted.",

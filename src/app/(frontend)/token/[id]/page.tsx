@@ -16,6 +16,9 @@ import { getAsset } from "@/lib/exchange/assets";
 import { ExpandableText } from "@/components/expandable-text";
 import { formatCompact, formatDate, formatPercent, formatPrice, formatSupply, formatTomanNumber } from "@/lib/format";
 import { getTomanRate } from "@/lib/rates";
+import { getListedMarket } from "@/lib/listed-market";
+import { getListedToken } from "@/lib/listed-tokens";
+import { ListedTokenView } from "@/components/listed-token-view";
 
 type TokenData = {
   id: string;
@@ -127,6 +130,13 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
+  const listed = getListedToken(id);
+  if (listed) {
+    return {
+      title: `${listed.name} (${listed.symbol}) price`,
+      description: `${listed.name} (${listed.symbol}) on ${listed.chain.name}: price, contract address and links.`,
+    };
+  }
   const t = await getTokenData(id);
   if (!t) return { title: "Token not found" };
   return {
@@ -149,6 +159,21 @@ function Stat({ label, value, hint }: { label: string; value: React.ReactNode; h
 
 export default async function TokenPage({ params }: Props) {
   const { id } = await params;
+
+  // Tokens Auren lists itself aren't on CoinGecko; they get their own view.
+  const listed = getListedToken(id);
+  if (listed) {
+    const [market, rate] = await Promise.all([getListedMarket(listed), getTomanRate().catch(() => null)]);
+    const usdToToman = rate?.rate.usd_to_toman;
+    return (
+      <ListedTokenView
+        token={listed}
+        market={market}
+        toman={usdToToman ? { rate: usdToToman, label: rate.rate.label } : null}
+      />
+    );
+  }
+
   // The Toman rate is optional: if every provider is down the page still renders in USD.
   const [token, toman] = await Promise.all([getTokenData(id), getTomanRate().catch(() => null)]);
   if (!token) notFound();

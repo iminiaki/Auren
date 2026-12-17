@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { CoinIcon } from "@/components/coin-icon";
 import { useQuotes } from "@/hooks/use-exchange";
 import { getAsset } from "@/lib/exchange/assets";
+import { getListedToken } from "@/lib/listed-tokens";
 import { cn } from "@/lib/utils";
 
 export type AccountTab = "overview" | "wallet" | "trade" | "watchlist" | "profile" | "settings";
@@ -14,7 +15,7 @@ export type Navigate = (tab: AccountTab, params?: Record<string, string>) => voi
 export function AssetIcon({ asset, className }: { asset: string; className?: string }) {
   const { data } = useQuotes();
   const a = getAsset(asset);
-  const image = data?.find((q) => q.id === asset)?.image ?? null;
+  const image = data?.find((q) => q.id === asset)?.image ?? getListedToken(asset)?.image ?? null;
   return <CoinIcon src={image} name={a?.name ?? asset} symbol={a?.symbol ?? asset} className={className} />;
 }
 

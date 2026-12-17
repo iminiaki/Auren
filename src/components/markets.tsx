@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import useSWR from "swr";
 import useSWRInfinite from "swr/infinite";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Loader2, RefreshCw, Search, SearchX, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Loader2, RefreshCw, Rocket, Search, SearchX, X } from "lucide-react";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -12,8 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CoinIcon } from "@/components/coin-icon";
+import { ExclusiveBadge } from "@/components/exclusive-badge";
 import { PriceChange } from "@/components/price-change";
 import { Sparkline } from "@/components/sparkline";
 import { useRates } from "@/hooks/use-rates";
@@ -84,10 +87,13 @@ export function Markets() {
     { revalidateOnFocus: false, refreshInterval: 60_000, revalidateFirstPage: false }
   );
 
+  // Tokens Auren lists itself (new launches CoinGecko doesn't track yet).
+  const { data: listed } = useSWR<Coin[]>("/api/listed", apiFetcher, { refreshInterval: 60_000, revalidateOnFocus: false });
+
   const coins = React.useMemo(() => {
     const seen = new Set<string>();
-    return (pages ?? []).flat().filter((c) => c && !seen.has(c.id) && seen.add(c.id));
-  }, [pages]);
+    return [...(listed ?? []), ...(pages ?? []).flat()].filter((c) => c && !seen.has(c.id) && seen.add(c.id));
+  }, [listed, pages]);
 
   const [quote, setQuote] = React.useState<Quote>("USD");
   const [view, setView] = React.useState<View>("all");
@@ -101,14 +107,17 @@ export function Markets() {
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = coins.filter((c) => !q || c.name?.toLowerCase().includes(q) || c.symbol?.toLowerCase().includes(q));
-    if (view === "gainers") list = list.filter((c) => c.price_change_percentage_24h > 0);
-    if (view === "losers") list = list.filter((c) => c.price_change_percentage_24h < 0);
+    if (view === "gainers") list = list.filter((c) => (c.price_change_percentage_24h ?? 0) > 0);
+    if (view === "losers") list = list.filter((c) => (c.price_change_percentage_24h ?? 0) < 0);
 
     // Gainers/losers default to ordering by 24h change unless the user picked a column.
     const field = view !== "all" && sort.field === "rank" ? "change" : sort.field;
     const dir = view !== "all" && sort.field === "rank" ? (view === "gainers" ? "desc" : "asc") : sort.dir;
     const get = sortValue[field];
+    // In the default ranking, listed tokens stay pinned at the top.
+    const pinListed = view === "all" && field === "rank";
     return [...list].sort((a, b) => {
+      if (pinListed && !!a.listed !== !!b.listed) return a.listed ? -1 : 1;
       const av = get(a);
       const bv = get(b);
       const cmp = typeof av === "string" ? av.localeCompare(bv as string) : (av as number) - (bv as number);
@@ -255,7 +264,7 @@ export function Markets() {
                     }}
                   >
                     <TableCell className="hidden pl-6 text-muted-foreground tabular-nums sm:table-cell">
-                      {coin.market_cap_rank ?? "—"}
+                      {coin.listed ? <Rocket className="size-3.5 text-brand" aria-label="New listing" /> : (coin.market_cap_rank ?? "—")}
                     </TableCell>
                     <TableCell className="pl-6 sm:pl-2">
                       <Link
@@ -265,7 +274,15 @@ export function Markets() {
                         <CoinIcon src={coin.image} name={coin.name} symbol={coin.symbol} />
                         <span className="flex max-w-[9.5rem] min-w-0 flex-col sm:max-w-[14rem] sm:flex-row sm:items-baseline sm:gap-2 xl:max-w-[18rem]">
                           <span className="truncate font-medium group-hover:text-brand">{coin.name}</span>
-                          <span className="text-xs uppercase text-muted-foreground">{coin.symbol}</span>
+                          <span className="flex items-center gap-1.5 text-xs uppercase text-muted-foreground">
+                            {coin.symbol}
+                            {coin.listed && (
+                              <Badge variant="outline" className="h-4 px-1.5 text-[10px] font-medium normal-case">
+                                {coin.listed.chain}
+                              </Badge>
+                            )}
+                            {coin.listed?.exclusive && <ExclusiveBadge size="sm" className="normal-case" />}
+                          </span>
                         </span>
                       </Link>
                     </TableCell>

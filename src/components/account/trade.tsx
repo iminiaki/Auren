@@ -243,6 +243,10 @@ export function TradeTab({ initialAsset, onNavigate }: { initialAsset?: string |
             <div className="relative min-h-48 flex-1">
               {q?.sparkline ? (
                 <Sparkline data={q.sparkline} width={600} height={180} stretch className="absolute inset-0 h-full w-full" />
+              ) : q ? (
+                <div className="absolute inset-0 grid place-items-center rounded-xl border border-dashed text-sm text-muted-foreground">
+                  No price history yet
+                </div>
               ) : (
                 <Skeleton className="h-full min-h-32 w-full" />
               )}

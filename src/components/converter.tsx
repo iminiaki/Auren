@@ -94,13 +94,15 @@ export function Converter() {
 
   const coins: Asset[] = React.useMemo(
     () =>
-      (coinsData ?? []).map((c) => ({
-        id: c.id,
-        name: c.name,
-        symbol: c.symbol.toUpperCase(),
-        image: c.image,
-        usd: c.current_price,
-      })),
+      (coinsData ?? [])
+        .filter((c) => c.current_price != null)
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          symbol: c.symbol.toUpperCase(),
+          image: c.image,
+          usd: c.current_price ?? 0,
+        })),
     [coinsData]
   );
   const fiats: Asset[] = React.useMemo(

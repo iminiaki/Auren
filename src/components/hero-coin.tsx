@@ -321,7 +321,7 @@ export default function HeroCoin({ className }: { className?: string }) {
     // Lights: neutral key plus brand-coloured rims that tie the gold into the page palette.
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
     key.position.set(2.5, 3.5, 5);
-    const rimA = new THREE.PointLight(0xd946ef, 28, 0, 2);
+    const rimA = new THREE.PointLight(0xa855f7, 28, 0, 2);
     rimA.position.set(-3, 1.6, 1.2);
     const rimB = new THREE.PointLight(0x7c3aed, 22, 0, 2);
     rimB.position.set(3, -2, 1.4);

@@ -229,7 +229,8 @@ export interface Balance {
     | 'tron'
     | 'the-open-network'
     | 'dogecoin'
-    | 'litecoin';
+    | 'litecoin'
+    | 'lastaar';
   amount: number;
   updatedAt: string;
   createdAt: string;
@@ -255,7 +256,8 @@ export interface Transaction {
     | 'tron'
     | 'the-open-network'
     | 'dogecoin'
-    | 'litecoin';
+    | 'litecoin'
+    | 'lastaar';
   /**
    * For withdrawals this includes the network fee. Adjustments may be negative.
    */
@@ -332,7 +334,8 @@ export interface Trade {
     | 'tron'
     | 'the-open-network'
     | 'dogecoin'
-    | 'litecoin';
+    | 'litecoin'
+    | 'lastaar';
   baseAmount: number;
   price: number;
   quoteAmount: number;

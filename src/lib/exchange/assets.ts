@@ -29,6 +29,11 @@ export const QUOTE_ASSET = "tether";
 export const TRADE_FEE_RATE = 0.001; // 0.1% per trade, taken in the asset received
 export const MIN_TRADE_USD = 5;
 
+/** Small balances: worth less than this (in USD) can be converted to LST in one step. */
+export const DUST_MAX_USD = 10;
+/** The asset small balances are converted into: Auren's exclusive Lastaar token. */
+export const DUST_TARGET = "lastaar";
+
 export const EXCHANGE_ASSETS: ExchangeAsset[] = [
   {
     id: "tether",
@@ -119,6 +124,17 @@ export const EXCHANGE_ASSETS: ExchangeAsset[] = [
     decimals: 6,
     networks: [
       { id: "ltc", label: "Litecoin", withdrawFee: 0.001, minWithdraw: 0.05, addressPattern: /^(ltc1[a-z0-9]{25,62}|[LM3][a-km-zA-HJ-NP-Z1-9]{26,33})$/ },
+    ],
+  },
+  {
+    // Listed by Auren (see lib/listed-tokens.ts). Priced from its PancakeSwap Springboard
+    // launch curve until it has a DEX pool. Fees are in LST, so revisit them if the price moves a lot.
+    id: "lastaar",
+    symbol: "LST",
+    name: "Lastaar",
+    decimals: 2,
+    networks: [
+      { id: "bep20", label: "BNB Smart Chain (BEP20)", withdrawFee: 100_000, minWithdraw: 1_000_000, addressPattern: EVM },
     ],
   },
 ];

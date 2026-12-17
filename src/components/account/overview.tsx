@@ -3,6 +3,8 @@
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Eye, EyeOff, Wallet } from "lucide-react";
 import { useState } from "react";
 
+import { ConvertDustCard } from "@/components/account/convert-dust";
+import { HiddenAmount } from "@/components/account/hidden-amount";
 import { AssetIcon, EmptyState, formatWhen, SectionHeader, StatusPill, type Navigate } from "@/components/account/shared";
 import { PriceChange } from "@/components/price-change";
 import { Button } from "@/components/ui/button";
@@ -41,7 +43,7 @@ export function Overview({ onNavigate }: { onNavigate: Navigate }) {
       at: t.createdAt,
       asset: t.asset,
       label: `${t.side === "buy" ? "Bought" : "Sold"} ${getAsset(t.asset)?.symbol ?? t.asset}`,
-      amount: `${formatAmount(t.baseAmount, getAsset(t.asset))} @ $${t.price.toLocaleString("en-US", { maximumFractionDigits: 6 })}`,
+      amount: `${formatAmount(t.baseAmount, getAsset(t.asset))} @ $${t.price.toLocaleString("en-US", t.price >= 1 ? { maximumFractionDigits: 2 } : { maximumSignificantDigits: 4 })}`,
       status: t.side,
     })),
   ]
@@ -70,14 +72,14 @@ export function Overview({ onNavigate }: { onNavigate: Navigate }) {
               <Skeleton className="mt-2 h-11 w-56" />
             ) : (
               <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
-                {hidden ? "••••••" : money.price(total)}
+                {hidden ? <HiddenAmount className="h-[1.1em]" /> : money.price(total)}
               </p>
             )}
             {data && total > 0 ? (
               <p className="mt-2 flex items-center gap-2 text-sm">
                 <PriceChange value={data.change24hPct} variant="pill" />
                 <span className="text-muted-foreground tabular-nums">
-                  {hidden ? "••••" : `${data.change24hUsd >= 0 ? "+" : "−"}${money.price(Math.abs(data.change24hUsd))}`} today
+                  {hidden ? <HiddenAmount count={4} /> : `${data.change24hUsd >= 0 ? "+" : "−"}${money.price(Math.abs(data.change24hUsd))}`} today
                 </span>
               </p>
             ) : null}
@@ -120,6 +122,8 @@ export function Overview({ onNavigate }: { onNavigate: Navigate }) {
         ) : null}
       </section>
 
+      <ConvertDustCard onNavigate={onNavigate} />
+
       <section className="space-y-4">
         <SectionHeader title="Holdings" description="Your assets at live market prices." />
         {isLoading ? (
@@ -139,9 +143,9 @@ export function Overview({ onNavigate }: { onNavigate: Navigate }) {
                     <PriceChange value={h.change24h} className="text-xs" />
                   </div>
                   <div className="w-36 text-right">
-                    <p className="font-medium tabular-nums">{hidden ? "••••" : money.price(h.value)}</p>
+                    <p className="font-medium tabular-nums">{hidden ? <HiddenAmount count={4} /> : money.price(h.value)}</p>
                     <p className="text-xs text-muted-foreground tabular-nums">
-                      {hidden ? "••••" : `${formatAmount(h.amount, getAsset(h.asset))} ${h.symbol}`}
+                      {hidden ? <HiddenAmount count={3} /> : `${formatAmount(h.amount, getAsset(h.asset))} ${h.symbol}`}
                     </p>
                   </div>
                 </div>

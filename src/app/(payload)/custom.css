@@ -1,6 +1,6 @@
 /* Auren admin: brand accent on primary buttons and links. */
 :root {
-  --auren-brand: #c026d3;
+  --auren-brand: #7a1fd1;
 }
 .btn--style-primary {
   background-color: var(--auren-brand);

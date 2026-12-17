@@ -7,6 +7,7 @@ import { ArrowLeftRight, LayoutDashboard, LogOut, Star, User2, Wallet } from "lu
 
 import { useAuth } from "@/components/auth-context";
 import { SignOutDialog } from "@/components/auth/sign-out-dialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -41,6 +42,11 @@ export function AccountMenu() {
   }
 
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Your account";
+  const initials =
+    [user.firstName, user.lastName]
+      .map((part) => part?.trim().charAt(0) ?? "")
+      .join("")
+      .toUpperCase() || user.email?.charAt(0).toUpperCase();
 
   return (
     <>
@@ -52,9 +58,16 @@ export function AccountMenu() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuLabel className="font-normal">
-            <p className="truncate text-sm font-medium">{name}</p>
-            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          <DropdownMenuLabel className="flex items-center gap-3 py-2 font-normal">
+            <Avatar size="lg">
+              <AvatarFallback className="bg-gradient-to-br from-brand to-[oklch(0.45_0.2_280)] font-medium text-brand-foreground">
+                {initials || <User2 className="size-5" />}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{name}</p>
+              <p className="truncate text-xs text-muted-foreground">{user.email || user.phone}</p>
+            </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>

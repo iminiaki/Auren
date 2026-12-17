@@ -14,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWatchlist } from "@/components/watchlist-button";
 import { useMoney, useQuotes } from "@/hooks/use-exchange";
+import { getListedToken } from "@/lib/listed-tokens";
 import { getAsset } from "@/lib/exchange/assets";
 
 export function WatchlistTab({ onNavigate }: { onNavigate: Navigate }) {
@@ -46,14 +47,18 @@ export function WatchlistTab({ onNavigate }: { onNavigate: Navigate }) {
         <CardContent className="divide-y p-0">
           {list.map((id) => {
             const q = data?.find((x) => x.id === id);
+            // Listed tokens may have no price yet; still show their proper name and logo.
+            const listed = getListedToken(id);
+            const name = q?.name ?? listed?.name ?? id;
+            const symbol = q?.symbol ?? listed?.symbol ?? "";
             const tradable = getAsset(id) && id !== "tether";
             return (
               <div key={id} className="flex items-center gap-3 px-5 py-3.5">
                 <Link href={`/token/${id}`} className="flex min-w-0 flex-1 items-center gap-3 hover:opacity-80">
-                  <CoinIcon src={q?.image} name={q?.name ?? id} symbol={q?.symbol} className="size-9" />
+                  <CoinIcon src={q?.image ?? listed?.image} name={name} symbol={symbol} className="size-9" />
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{q?.name ?? id}</p>
-                    <p className="text-xs text-muted-foreground uppercase">{q?.symbol ?? ""}</p>
+                    <p className="truncate font-medium">{name}</p>
+                    <p className="text-xs text-muted-foreground uppercase">{symbol}</p>
                   </div>
                 </Link>
                 <Sparkline data={q?.sparkline} width={96} height={32} className="hidden sm:block" />
@@ -77,7 +82,7 @@ export function WatchlistTab({ onNavigate }: { onNavigate: Navigate }) {
                 <Button
                   size="icon"
                   variant="ghost"
-                  aria-label={`Remove ${q?.name ?? id} from watchlist`}
+                  aria-label={`Remove ${name} from watchlist`}
                   onClick={() => toggle(id).catch((err) => toast.error(authErrorMessage(err)))}
                 >
                   <Star className="size-4 fill-amber-400 text-amber-400" />

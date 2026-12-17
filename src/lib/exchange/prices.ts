@@ -57,7 +57,13 @@ async function fetchQuotes(ids: string[]) {
  * than 30 seconds; otherwise up to 15-minute-old quotes are returned when the provider is failing.
  */
 export async function getQuotes(ids: string[], { fresh = false } = {}): Promise<Map<string, Quote>> {
-  const wanted = [...new Set(ids.filter(Boolean))];
+  const all = [...new Set(ids.filter(Boolean))];
+  // Tokens Auren lists itself (LST) aren't on CoinGecko: they're priced from their DEX pool or launch curve.
+  // Imported lazily because listed-market itself asks this module for the BNB price.
+  const { getListedQuotes, isListedId } = await import("@/lib/listed-market");
+  const listedIds = all.filter(isListedId);
+  const wanted = all.filter((id) => !isListedId(id));
+  const listed = listedIds.length ? getListedQuotes(listedIds, { fresh }) : Promise.resolve(new Map<string, Quote>());
   const now = Date.now();
   const missing = wanted.filter((id) => {
     const hit = cache.get(id);
@@ -88,5 +94,6 @@ export async function getQuotes(ids: string[], { fresh = false } = {}): Promise<
     const hit = cache.get(id);
     if (hit && Date.now() - hit.at <= limit) out.set(id, hit.quote);
   }
+  for (const [id, q] of await listed) out.set(id, q);
   return out;
 }

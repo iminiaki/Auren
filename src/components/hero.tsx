@@ -92,7 +92,7 @@ export function Hero() {
                     className={cn(
                       "inline-block animate-in fade-in slide-in-from-bottom-6 duration-700 ease-out",
                       w.accent &&
-                        "bg-gradient-to-r from-brand via-[oklch(0.68_0.2_310)] to-[oklch(0.65_0.2_285)] bg-clip-text pb-1 text-transparent"
+                        "bg-gradient-to-r from-brand via-[oklch(0.7_0.2_318)] to-[oklch(0.6_0.22_280)] bg-clip-text pb-1 text-transparent"
                     )}
                     style={{ animationDelay: `${120 + i * 90}ms`, animationFillMode: "both" }}
                   >
@@ -134,7 +134,7 @@ export function Hero() {
             <div className="relative mx-auto aspect-square w-full max-w-[min(19rem,31svh)] sm:max-w-[min(26rem,42svh)] lg:max-w-[min(36rem,68svh)]">
               <div
                 aria-hidden
-                className="absolute inset-[18%] -z-10 rounded-full bg-[radial-gradient(circle,oklch(0.8_0.16_70/0.45),oklch(0.6_0.22_330/0.18)_55%,transparent_70%)] blur-2xl"
+                className="absolute inset-[18%] -z-10 rounded-full bg-[radial-gradient(circle,oklch(0.8_0.16_70/0.45),oklch(0.55_0.24_302/0.2)_55%,transparent_70%)] blur-2xl"
               />
               <OrbitRings />
               <HeroCoin className="absolute inset-0" />

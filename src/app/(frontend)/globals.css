@@ -5,21 +5,21 @@
 
 /* ------------------------------------------------------------------
  * Design tokens
- * Brand: Auren magenta (#a30098 ≈ oklch(0.51 0.22 330)).
+ * Brand: Auren rich purple (#7a1fd1 ≈ oklch(0.49 0.25 302)).
  * Neutrals: cool zinc, very slightly tinted towards the brand hue.
  * `success` / `destructive` are used for price up / down.
  * ------------------------------------------------------------------ */
 :root {
   --radius: 0.75rem;
 
-  --background: oklch(0.995 0.001 330);
+  --background: oklch(0.995 0.001 302);
   --foreground: oklch(0.17 0.01 285);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.17 0.01 285);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.17 0.01 285);
 
-  --brand: oklch(0.51 0.22 330);
+  --brand: oklch(0.49 0.25 302);
   --brand-foreground: oklch(0.99 0 0);
 
   --primary: var(--brand);
@@ -28,7 +28,7 @@
   --secondary-foreground: oklch(0.21 0.01 285);
   --muted: oklch(0.965 0.004 286);
   --muted-foreground: oklch(0.5 0.014 285);
-  --accent: oklch(0.96 0.006 320);
+  --accent: oklch(0.96 0.008 302);
   --accent-foreground: oklch(0.21 0.01 285);
 
   --success: oklch(0.6 0.15 155);
@@ -38,7 +38,7 @@
 
   --border: oklch(0.92 0.005 286);
   --input: oklch(0.92 0.005 286);
-  --ring: oklch(0.51 0.22 330 / 60%);
+  --ring: oklch(0.49 0.25 302 / 60%);
 
   --chart-1: var(--brand);
   --chart-2: oklch(0.6 0.15 155);
@@ -64,7 +64,7 @@
   --popover: oklch(0.19 0.01 285);
   --popover-foreground: oklch(0.97 0.003 286);
 
-  --brand: oklch(0.68 0.21 330);
+  --brand: oklch(0.56 0.26 302);
   --brand-foreground: oklch(0.99 0 0);
 
   --primary: var(--brand);
@@ -73,7 +73,7 @@
   --secondary-foreground: oklch(0.97 0.003 286);
   --muted: oklch(0.24 0.01 285);
   --muted-foreground: oklch(0.68 0.012 286);
-  --accent: oklch(0.25 0.014 310);
+  --accent: oklch(0.25 0.016 302);
   --accent-foreground: oklch(0.97 0.003 286);
 
   --success: oklch(0.74 0.16 155);
@@ -83,7 +83,7 @@
 
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.68 0.21 330 / 55%);
+  --ring: oklch(0.56 0.26 302 / 60%);
 
   --chart-1: var(--brand);
   --chart-2: oklch(0.74 0.16 155);
@@ -341,6 +341,30 @@
     }
     to {
       transform: translateX(250%);
+    }
+  }
+}
+
+/* Hidden balance: ribbons pulse gently in sequence. See hidden-amount.tsx. */
+@layer components {
+  .hidden-amount__ribbon {
+    animation: hidden-ribbon 2.4s ease-in-out infinite;
+  }
+  @keyframes hidden-ribbon {
+    0%,
+    100% {
+      opacity: 0.55;
+      transform: skewX(-22deg) translateY(0);
+    }
+    40% {
+      opacity: 1;
+      transform: skewX(-22deg) translateY(-0.08em);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hidden-amount__ribbon {
+      animation: none;
+      opacity: 0.85;
     }
   }
 }
