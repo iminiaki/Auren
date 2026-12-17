@@ -5,10 +5,10 @@ import Link from "next/link";
 import { Menu } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { AccountMenu } from "@/components/account-menu";
 import { CommandSearch } from "@/components/command-search";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -52,8 +52,10 @@ export function Navbar() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <CommandSearch className="hidden sm:flex" />
+          {/* Trigger lives in the hero; this instance only provides the global ⌘K / "/" shortcut. */}
+          <CommandSearch className="hidden" />
           <ThemeToggle />
+          <AccountMenu />
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
@@ -66,10 +68,6 @@ export function Navbar() {
                   <div><Logo /></div>
                 </SheetTitle>
               </SheetHeader>
-              <div className="px-4">
-                <CommandSearch className="w-full sm:w-full" hotkey={false} />
-              </div>
-              <Separator />
               <nav aria-label="Mobile" className="flex flex-col gap-1 px-2">
                 {NAV.map((n) => (
                   <SheetClose asChild key={n.href}>

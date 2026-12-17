@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: auren-postgres
+    restart: unless-stopped
+    ports:
+      # Host 5434 avoids clashing with Lastore (5433) or a local Postgres (5432)
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: auren
+      POSTGRES_PASSWORD: auren
+      POSTGRES_DB: auren
+    volumes:
+      - auren_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auren -d auren"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  auren_pgdata:

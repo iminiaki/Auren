@@ -101,6 +101,25 @@
   --sidebar-ring: var(--ring);
 }
 
+/* Hero motion */
+@theme {
+  --animate-marquee: marquee 70s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-orbit: orbit 14s linear infinite;
+  --animate-orbit-slow: orbit 22s linear infinite reverse;
+
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes orbit {
+    to { stroke-dashoffset: -960; }
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -178,5 +197,150 @@
       transparent 1px
     );
     background-size: 22px 22px;
+  }
+}
+
+/* Page transition: a curtain wipes up, the Auren ribbon assembles layer by
+   layer, then the curtain lifts off the new page. See page-transition.tsx. */
+@layer components {
+  .page-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    background: var(--background);
+    animation: pt-curtain-in 460ms cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+  .page-transition[data-phase="reveal"] {
+    animation: pt-curtain-out 650ms cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+  .page-transition__glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      40rem 26rem at 50% 50%,
+      color-mix(in oklab, var(--brand) 22%, transparent),
+      transparent 70%
+    );
+    animation: pt-fade 900ms ease-out both;
+  }
+  .page-transition__mark {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2rem;
+    width: min(44vw, 12rem);
+  }
+  .page-transition[data-phase="reveal"] .page-transition__mark {
+    animation: pt-mark-out 420ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  /* Each ribbon flies in from its own direction (in SVG user units). */
+  .page-transition .am-part {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: pt-part 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .page-transition .am-fold {
+    --dx: 140px;
+    --dy: 60px;
+    --r: 10deg;
+    animation-delay: 100ms;
+  }
+  .page-transition .am-left {
+    --dx: -160px;
+    --dy: 90px;
+    --r: -12deg;
+    animation-delay: 170ms;
+  }
+  .page-transition .am-crown {
+    --dx: 0px;
+    --dy: -150px;
+    --r: 0deg;
+    animation-delay: 240ms;
+  }
+  .page-transition .am-front {
+    --dx: 180px;
+    --dy: 40px;
+    --r: 8deg;
+    animation-delay: 320ms;
+  }
+  .page-transition .am-rim {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: pt-draw 600ms cubic-bezier(0.65, 0, 0.35, 1) 400ms forwards;
+  }
+
+  /* Indeterminate loading hairline under the mark. */
+  .page-transition__bar {
+    position: relative;
+    width: 5rem;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--foreground) 12%, transparent);
+    animation: pt-fade 300ms ease-out 450ms both;
+  }
+  .page-transition__bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    border-radius: inherit;
+    background: var(--brand);
+    animation: pt-bar 1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  @keyframes pt-curtain-in {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes pt-curtain-out {
+    from {
+      clip-path: inset(0);
+    }
+    to {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+  @keyframes pt-part {
+    from {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.8);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pt-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes pt-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pt-mark-out {
+    to {
+      opacity: 0;
+      transform: translateY(-2rem) scale(1.06);
+    }
+  }
+  @keyframes pt-bar {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
   }
 }

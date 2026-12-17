@@ -43,7 +43,7 @@ type Range = (typeof RANGES)[number]["value"];
 export function PriceChart({ id, defaultRange = "30d" }: { id: string; defaultRange?: Range }) {
   const [range, setRange] = React.useState<Range>(defaultRange);
   const cfg = RANGES.find((r) => r.value === range)!;
-  const ytd = React.useMemo(daysSinceNewYear, []);
+  const ytd = React.useMemo(() => daysSinceNewYear(), []);
   const fetchDays = cfg.fetchDays ?? ytd;
   const days = cfg.spanDays ?? ytd; // visible span, used for axis/tooltip formatting
 

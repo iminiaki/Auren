@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import { AuthProvider } from "@/components/auth-context";
+import { PageTransition } from "@/components/page-transition";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -23,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh font-sans antialiased`}>
         <ThemeProvider>
+          <AuthProvider>
           <TooltipProvider delayDuration={200}>
             <a
               href="#main"
@@ -37,8 +40,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </main>
               <Footer />
             </div>
+            <PageTransition />
             <Toaster />
           </TooltipProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

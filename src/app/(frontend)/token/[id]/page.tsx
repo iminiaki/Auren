@@ -11,6 +11,8 @@ import { Separator } from "@/components/ui/separator";
 import { PriceChart } from "@/components/price-chart";
 import { PriceChange } from "@/components/price-change";
 import { CoinIcon } from "@/components/coin-icon";
+import { WatchlistButton } from "@/components/watchlist-button";
+import { getAsset } from "@/lib/exchange/assets";
 import { ExpandableText } from "@/components/expandable-text";
 import { formatCompact, formatDate, formatPercent, formatPrice, formatSupply, formatTomanNumber } from "@/lib/format";
 import { getTomanRate } from "@/lib/rates";
@@ -186,6 +188,14 @@ export default async function TokenPage({ params }: Props) {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{token.name}</h1>
             <Badge variant="secondary" className="font-mono">{token.symbol}</Badge>
             {token.rank ? <Badge variant="outline">Rank #{token.rank}</Badge> : null}
+            <div className="flex gap-2">
+              <WatchlistButton id={token.id} name={token.name} />
+              {getAsset(token.id) && token.id !== "tether" ? (
+                <Button size="sm" asChild>
+                  <Link href={`/account?tab=trade&asset=${token.id}`}>Trade {token.symbol.toUpperCase()}</Link>
+                </Button>
+              ) : null}
+            </div>
           </div>
           <div className="flex flex-wrap items-baseline gap-3">
             <span className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">

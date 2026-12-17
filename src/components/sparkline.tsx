@@ -6,11 +6,14 @@ export function Sparkline({
   width = 120,
   height = 36,
   className,
+  stretch = false,
 }: {
   data?: number[] | null;
   width?: number;
   height?: number;
   className?: string;
+  /** Fill the container instead of keeping the aspect ratio. */
+  stretch?: boolean;
 }) {
   if (!data || data.length < 2) {
     return <div style={{ width, height }} className={cn("text-muted-foreground", className)} aria-hidden />;
@@ -31,11 +34,12 @@ export function Sparkline({
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio={stretch ? "none" : undefined}
       className={cn(up ? "text-success" : "text-destructive", className)}
       aria-hidden
     >
       <path d={`${line} L${width},${height} L0,${height} Z`} fill="currentColor" opacity={0.08} />
-      <path d={line} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

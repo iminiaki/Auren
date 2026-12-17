@@ -30,7 +30,15 @@ function useDebounced<T>(value: T, delay = 250) {
   return v;
 }
 
-export function CommandSearch({ className, hotkey = true }: { className?: string; hotkey?: boolean }) {
+export function CommandSearch({
+  className,
+  hotkey = true,
+  size = "default",
+}: {
+  className?: string;
+  hotkey?: boolean;
+  size?: "default" | "lg";
+}) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -75,12 +83,14 @@ export function CommandSearch({ className, hotkey = true }: { className?: string
         onClick={() => setOpen(true)}
         className={cn(
           "relative h-9 w-full justify-start gap-2 rounded-lg bg-muted/40 px-3 font-normal text-muted-foreground shadow-none sm:w-56 lg:w-64",
+          size === "lg" &&
+            "h-12 rounded-xl bg-background/60 px-4 text-base shadow-sm backdrop-blur sm:w-full lg:w-full [&_svg]:size-5",
           className
         )}
       >
         <Search className="size-4" />
-        <span className="truncate">Search tokens…</span>
-        <kbd className="pointer-events-none absolute right-2 hidden h-5 items-center gap-0.5 rounded border bg-background px-1.5 font-mono text-[10px] font-medium sm:flex">
+        <span className="truncate">{size === "lg" ? "Search any token by name or symbol…" : "Search tokens…"}</span>
+        <kbd className={cn("pointer-events-none absolute hidden", size === "lg" ? "right-3" : "right-2", "h-5 items-center gap-0.5 rounded border bg-background px-1.5 font-mono text-[10px] font-medium sm:flex")}>
           <span className="text-xs">⌘</span>K
         </kbd>
       </Button>
