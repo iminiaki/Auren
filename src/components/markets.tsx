@@ -76,7 +76,7 @@ function SortHead({
 
 export function Markets() {
   const router = useRouter();
-  const { tomanRate } = useRates();
+  const { tomanRate, rateLabel } = useRates();
 
   const { data: pages, error, isLoading, size, setSize, isValidating, mutate } = useSWRInfinite<Coin[]>(
     (i, prev) => (prev && prev.length === 0 ? null : `/api/markets?page=${i + 1}&per_page=${PER_PAGE}`),
@@ -96,6 +96,7 @@ export function Markets() {
 
   const rate = tomanRate ?? 1;
   const effectiveQuote: Quote = quote === "TOMAN" && tomanRate ? "TOMAN" : "USD";
+  const unit = effectiveQuote === "TOMAN" ? " (Toman)" : "";
 
   const rows = React.useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -151,7 +152,7 @@ export function Markets() {
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {tomanRate ? `1 USD ≈ ${Math.round(tomanRate).toLocaleString()} Toman` : "Toman rate unavailable"}
+                  {tomanRate ? `1 USD ≈ ${Math.round(tomanRate).toLocaleString()} Toman · ${rateLabel}` : "Toman rate unavailable"}
                 </TooltipContent>
               </Tooltip>
             </CardAction>
@@ -201,11 +202,11 @@ export function Markets() {
                 <TableRow className="hover:bg-transparent">
                   <SortHead sort={sort} onSort={toggleSort} field="rank" align="left" className="hidden w-12 pl-6 sm:table-cell">#</SortHead>
                   <SortHead sort={sort} onSort={toggleSort} field="name" align="left" className="pl-6 sm:pl-2">Name</SortHead>
-                  <SortHead sort={sort} onSort={toggleSort} field="price" className="pr-6 sm:pr-2">Price</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="price" className="pr-6 sm:pr-2">Price{unit}</SortHead>
                   <SortHead sort={sort} onSort={toggleSort} field="change" className="hidden sm:table-cell">24h</SortHead>
                   <SortHead sort={sort} onSort={toggleSort} field="change7d" className="hidden md:table-cell">7d</SortHead>
-                  <SortHead sort={sort} onSort={toggleSort} field="market_cap" className="hidden lg:table-cell">Market cap</SortHead>
-                  <SortHead sort={sort} onSort={toggleSort} field="volume" className="hidden xl:table-cell">Volume (24h)</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="market_cap" className="hidden lg:table-cell">Market cap{unit}</SortHead>
+                  <SortHead sort={sort} onSort={toggleSort} field="volume" className="hidden xl:table-cell">Volume 24h{unit}</SortHead>
                   <TableHead className="hidden pr-6 text-right text-xs font-medium uppercase tracking-wide lg:table-cell">
                     Last 7 days
                   </TableHead>

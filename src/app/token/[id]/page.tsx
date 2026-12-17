@@ -12,7 +12,8 @@ import { PriceChart } from "@/components/price-chart";
 import { PriceChange } from "@/components/price-change";
 import { CoinIcon } from "@/components/coin-icon";
 import { ExpandableText } from "@/components/expandable-text";
-import { formatCompact, formatDate, formatPercent, formatPrice, formatSupply } from "@/lib/format";
+import { formatCompact, formatDate, formatPercent, formatPrice, formatSupply, formatTomanNumber } from "@/lib/format";
+import { getTomanRate } from "@/lib/rates";
 
 type TokenData = {
   id: string;
@@ -146,8 +147,11 @@ function Stat({ label, value, hint }: { label: string; value: React.ReactNode; h
 
 export default async function TokenPage({ params }: Props) {
   const { id } = await params;
-  const token = await getTokenData(id);
+  // The Toman rate is optional: if every provider is down the page still renders in USD.
+  const [token, toman] = await Promise.all([getTokenData(id), getTomanRate().catch(() => null)]);
   if (!token) notFound();
+  const tomanRate = toman?.rate.usd_to_toman ?? null;
+  const inToman = (usd: number) => (tomanRate ? usd * tomanRate : null);
 
   const rangePct =
     token.high_24h > token.low_24h
@@ -190,6 +194,18 @@ export default async function TokenPage({ params }: Props) {
             <PriceChange value={token.change.h24} variant="pill" className="text-base" />
             <span className="text-sm text-muted-foreground">24h</span>
           </div>
+          {tomanRate && toman ? (
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-xl font-medium tabular-nums">
+                {formatTomanNumber(inToman(token.current_price)!)}{" "}
+                <span className="text-base font-normal text-muted-foreground">Toman</span>
+              </span>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                1 USD = {Math.round(tomanRate).toLocaleString("en-US")} Toman · {toman.rate.label}
+                {toman.stale ? " · last known rate" : ""}
+              </span>
+            </div>
+          ) : null}
           {token.categories.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {token.categories.map((c) => (
@@ -266,9 +282,17 @@ export default async function TokenPage({ params }: Props) {
             </CardHeader>
             <CardContent>
               <dl className="divide-y">
-                <Stat label="Market cap" value={formatCompact(token.market_cap)} />
+                <Stat
+                  label="Market cap"
+                  value={formatCompact(token.market_cap)}
+                  hint={tomanRate ? `≈ ${formatCompact(token.market_cap, "TOMAN", tomanRate)} Toman` : undefined}
+                />
                 <Stat label="Fully diluted valuation" value={formatCompact(token.fdv)} />
-                <Stat label="24h trading volume" value={formatCompact(token.total_volume)} />
+                <Stat
+                  label="24h trading volume"
+                  value={formatCompact(token.total_volume)}
+                  hint={tomanRate ? `≈ ${formatCompact(token.total_volume, "TOMAN", tomanRate)} Toman` : undefined}
+                />
                 <Stat
                   label="Volume / market cap"
                   value={token.market_cap ? (token.total_volume / token.market_cap).toFixed(4) : "—"}
