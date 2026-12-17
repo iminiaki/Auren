@@ -29,7 +29,7 @@ export function Features() {
     <section id="about" className="py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-medium text-brand">Why Tokena</p>
+          <p className="text-sm font-medium text-brand">Why Auren</p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-balance">
             Everything you need to follow the market
           </h2>

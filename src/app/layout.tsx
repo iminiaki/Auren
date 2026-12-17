@@ -12,8 +12,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: {
-    default: "Tokena · Live crypto prices, charts and converter",
-    template: "%s · Tokena",
+    default: "Auren · Live crypto prices, charts and converter",
+    template: "%s · Auren",
   },
   description: "Track real-time cryptocurrency prices, market caps and charts, and convert between crypto, USD and Toman.",
 };

@@ -31,7 +31,7 @@ export function Footer() {
       </div>
       <div className="border-t">
         <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
-          © {new Date().getFullYear()} Tokena. All rights reserved.
+          © {new Date().getFullYear()} Auren. All rights reserved.
         </p>
       </div>
     </footer>

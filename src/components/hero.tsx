@@ -30,11 +30,11 @@ export function Hero() {
   ];
 
   return (
-    <section className="relative isolate overflow-hidden border-b">
+    <section className="relative isolate -mt-16 overflow-hidden border-b pt-16">
       <div aria-hidden className="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_70%)]" />
       <div
         aria-hidden
-        className="absolute inset-x-0 -top-40 -z-10 mx-auto h-80 max-w-3xl rounded-full bg-brand/20 blur-3xl"
+        className="absolute inset-x-0 -top-24 -z-10 mx-auto h-80 max-w-3xl rounded-full bg-brand/20 blur-3xl"
       />
 
       <div className="mx-auto max-w-7xl px-4 pt-16 pb-12 sm:px-6 md:pt-24 lg:px-8">

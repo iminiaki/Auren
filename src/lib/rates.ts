@@ -38,7 +38,7 @@ async function getJson<T>(url: string, timeoutMs = 6000): Promise<T> {
   const res = await fetch(url, {
     cache: "no-store",
     signal: AbortSignal.timeout(timeoutMs),
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; Tokena/1.0)", Accept: "application/json" },
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; Auren/1.0)", Accept: "application/json" },
   });
   if (!res.ok) throw new Error(`${url} → ${res.status}`);
   return (await res.json()) as T;
