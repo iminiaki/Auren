@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   applicationName: "Auren",
   appleWebApp: { capable: true, title: "Auren", statusBarStyle: "default" },
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" }],
   },
 };
 
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </div>
             <AppDeck />
             <PageTransition />
-            <Toaster mobileOffset={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom, 0px))" }} />
+            <Toaster mobileOffset={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" }} />
           </TooltipProvider>
           </AuthProvider>
         </ThemeProvider>

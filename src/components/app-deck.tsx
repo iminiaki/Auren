@@ -9,10 +9,6 @@ import { useAuth } from "@/components/auth-context";
 import { useStandalone } from "@/hooks/use-standalone";
 import { cn } from "@/lib/utils";
 
-/** Outer radius − padding = inner radius (concentric corners). */
-const DECK_RADIUS = "1.75rem";
-const DECK_PAD = "0.375rem";
-
 type DeckId = "markets" | "wallet" | "trade" | "watchlist" | "account";
 
 const ITEMS: { id: DeckId; href: string; label: string; icon: typeof Wallet }[] = [
@@ -48,48 +44,39 @@ function Deck() {
     >
       <nav
         aria-label="App"
-        style={{ borderRadius: DECK_RADIUS, padding: DECK_PAD }}
-        className="pointer-events-auto mx-auto flex max-w-md items-stretch justify-between gap-1 border border-white/20 bg-background/55 shadow-[0_8px_32px_rgba(0,0,0,0.12)] backdrop-blur-2xl supports-[backdrop-filter]:bg-background/40 dark:border-white/10 dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
+        className="pointer-events-auto mx-auto flex w-fit items-center gap-1 rounded-full border border-foreground/[0.06] bg-background/70 p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 dark:border-white/[0.08] dark:shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)]"
       >
         {ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = active === item.id;
-          const radius = `calc(${DECK_RADIUS} - ${DECK_PAD})`;
-
-          if (item.id === "trade") {
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                aria-label={item.label}
-                aria-current={isActive ? "page" : undefined}
-                style={{ borderRadius: radius }}
-                className={cn(
-                  "flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-white transition-[filter,transform] active:scale-95",
-                  "bg-gradient-to-br from-[oklch(0.62_0.25_318)] via-brand to-[oklch(0.5_0.23_280)] shadow-[0_6px_18px_-6px] shadow-brand/60",
-                  isActive && "ring-2 ring-brand/30 ring-offset-0",
-                )}
-              >
-                <Icon className="size-5" strokeWidth={2.25} />
-                {item.label}
-              </Link>
-            );
-          }
+          const isTrade = item.id === "trade";
 
           return (
             <Link
               key={item.id}
               href={item.href}
               aria-label={item.label}
+              title={item.label}
               aria-current={isActive ? "page" : undefined}
-              style={{ borderRadius: radius }}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors",
-                isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground active:bg-foreground/5",
+                "relative grid size-11 place-items-center rounded-full transition-[color,background-color,transform] duration-200 active:scale-90",
+                isTrade
+                  ? "mx-1 bg-foreground text-background"
+                  : isActive
+                    ? "text-foreground"
+                    : "text-muted-foreground/80 hover:text-foreground",
               )}
             >
-              <Icon className={cn("size-5", isActive && "text-brand")} strokeWidth={isActive ? 2.25 : 1.75} />
-              {item.label}
+              <Icon className="size-[1.3rem]" strokeWidth={isActive || isTrade ? 2.1 : 1.7} />
+              {!isTrade ? (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute bottom-1 size-1 rounded-full bg-brand transition-[opacity,transform] duration-200",
+                    isActive ? "scale-100 opacity-100" : "scale-0 opacity-0",
+                  )}
+                />
+              ) : null}
             </Link>
           );
         })}

@@ -375,6 +375,6 @@
     display: none;
   }
   body:has([data-app-deck]) #main {
-    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
