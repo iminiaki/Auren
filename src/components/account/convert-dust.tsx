@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRight, Loader2, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 import { AssetIcon, type Navigate } from "@/components/account/shared";
 import { authErrorMessage } from "@/components/auth/auth-errors";
@@ -108,7 +108,7 @@ function ConvertDialog({ dust, onClose }: { dust: DustHolding[]; onClose: () => 
       const res = await call<{ data: { receive: number } }>("/api/exchange/convert-dust", {
         body: { assets: picked.map((d) => d.asset) },
       });
-      toast.success(`Converted to ${formatAmount(res.data.receive, LST)} LST`);
+      sileo.success({ title: `Converted to ${formatAmount(res.data.receive, LST)} LST` });
       await refresh();
       onClose();
     } catch (err) {

@@ -378,3 +378,25 @@
     padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* Sileo toasts — unlayered so they beat Sileo's injected styles. Colors follow the theme tokens. */
+html [data-sileo-viewport] {
+  z-index: 100; /* above the sticky header, sheets and dialogs */
+  color: var(--popover-foreground);
+}
+[data-sileo-viewport] [data-sileo-pill],
+[data-sileo-viewport] [data-sileo-body] {
+  fill: var(--popover);
+}
+[data-sileo-viewport] [data-sileo-canvas] {
+  filter: drop-shadow(0 0 0.5px oklch(0 0 0 / 0.25)) drop-shadow(0 6px 16px oklch(0 0 0 / 0.12));
+}
+.dark [data-sileo-viewport] [data-sileo-canvas] {
+  filter: drop-shadow(0 0 0.5px oklch(1 0 0 / 0.35)) drop-shadow(0 6px 16px oklch(0 0 0 / 0.5));
+}
+[data-sileo-viewport] [data-sileo-title] {
+  text-transform: none;
+}
+[data-sileo-viewport] [data-sileo-description] {
+  color: var(--muted-foreground);
+}

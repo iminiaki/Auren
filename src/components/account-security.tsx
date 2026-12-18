@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import { PasswordFeedback, validateNewPassword, type NewPasswordErrors } from "@/components/auth/password-feedback";
 
 function Status({ ok, label }: { ok: boolean; label: string }) {
@@ -61,7 +61,7 @@ export function AccountSecurity() {
     setError(null);
     try {
       await setPassword(next, user.hasPassword ? current : undefined);
-      toast.success(t("auth.passwordSaved"));
+      sileo.success({ title: t("auth.passwordSaved") });
       setPasswordOpen(false);
     } catch (err) {
       const code = err && typeof err === "object" && "code" in err ? String(err.code) : "";
@@ -151,7 +151,7 @@ export function AccountSecurity() {
               submitLabel={t("auth.verify")}
               onVerify={async (phone, code) => {
                 await attachPhone(phone, code);
-                toast.success(t("auth.mobileSaved"));
+                sileo.success({ title: t("auth.mobileSaved") });
                 setPhoneOpen(false);
               }}
             />

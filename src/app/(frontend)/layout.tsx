@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toaster";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { AuthProvider } from "@/components/auth-context";
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </div>
             <AppDeck />
             <PageTransition />
-            <Toaster mobileOffset={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" }} />
+            <Toaster />
           </TooltipProvider>
           </AuthProvider>
         </ThemeProvider>

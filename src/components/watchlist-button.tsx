@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 import { useAuth } from "@/components/auth-context";
 import { authErrorMessage } from "@/components/auth/auth-errors";
@@ -43,9 +43,9 @@ export function WatchlistButton({ id, name, className }: { id: string; name: str
         setBusy(true);
         try {
           const added = await toggle(id);
-          toast.success(added ? `${name} added to your watchlist` : `${name} removed from your watchlist`);
+          sileo.success({ title: added ? `${name} added to your watchlist` : `${name} removed from your watchlist` });
         } catch (err) {
-          toast.error(authErrorMessage(err));
+          sileo.error({ title: authErrorMessage(err) });
         } finally {
           setBusy(false);
         }

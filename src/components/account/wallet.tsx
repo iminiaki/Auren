@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, History, Loader2, ShieldAlert } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 import { useAuth } from "@/components/auth-context";
 import { authErrorMessage } from "@/components/auth/auth-errors";
@@ -51,10 +51,10 @@ export function WalletTab({ action, onNavigate }: { action?: string | null; onNa
     setCancelling(id);
     try {
       await call(`/api/exchange/transactions/${id}/cancel`, { body: {} });
-      toast.success("Request cancelled");
+      sileo.success({ title: "Request cancelled" });
       await refresh();
     } catch (err) {
-      toast.error(authErrorMessage(err));
+      sileo.error({ title: authErrorMessage(err) });
     } finally {
       setCancelling(null);
     }
@@ -311,7 +311,7 @@ function DepositForm({ initialAsset, onDone }: { initialAsset: string; onDone: (
     setError(null);
     try {
       const res = await call<{ data: { reference: string } }>("/api/exchange/deposit", { body: { asset, network, amount, txHash } });
-      toast.success(`Deposit submitted · ${res.data.reference}`, { description: "We'll credit it once it's confirmed on-chain." });
+      sileo.success({ title: `Deposit submitted · ${res.data.reference}`, description: "We'll credit it once it's confirmed on-chain." });
       onDone();
     } catch (err) {
       setError(authErrorMessage(err));
@@ -435,7 +435,7 @@ function WithdrawForm({
       const res = await call<{ data: { reference: string } }>("/api/exchange/withdraw", {
         body: { asset, network, amount, address, password },
       });
-      toast.success(`Withdrawal requested · ${res.data.reference}`, { description: "The amount is on hold until it's sent." });
+      sileo.success({ title: `Withdrawal requested · ${res.data.reference}`, description: "The amount is on hold until it's sent." });
       onDone();
     } catch (err) {
       setError(authErrorMessage(err));

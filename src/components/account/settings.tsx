@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 import { SectionHeader } from "@/components/account/shared";
 import { useAuth } from "@/components/auth-context";
@@ -40,9 +40,9 @@ function SettingsForm({ saved }: { saved: MemberSettings }) {
     setBusy(true);
     try {
       await updateProfile({ settings });
-      toast.success("Settings saved");
+      sileo.success({ title: "Settings saved" });
     } catch (err) {
-      toast.error(authErrorMessage(err));
+      sileo.error({ title: authErrorMessage(err) });
     } finally {
       setBusy(false);
     }

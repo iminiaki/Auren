@@ -3,7 +3,7 @@
 import * as React from "react";
 import useSWR from "swr";
 import { ArrowDownUp, Copy, Check } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -129,9 +129,9 @@ export function Converter() {
     if (!Number.isFinite(result)) return;
     try {
       await navigator.clipboard.writeText(String(result));
-      toast.success("Copied to clipboard");
+      sileo.success({ title: "Copied to clipboard" });
     } catch {
-      toast.error("Couldn't access the clipboard");
+      sileo.error({ title: "Couldn't access the clipboard" });
       return;
     }
     setCopied(true);

@@ -7,7 +7,7 @@ import { useAuth } from "@/components/auth-context";
 import { t } from "@/lib/auth-messages";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 /** Asks before signing out, so a stray tap doesn't end the session. */
 export function SignOutDialog({
@@ -29,7 +29,7 @@ export function SignOutDialog({
       await logout();
       onOpenChange(false);
       onSignedOut?.();
-            toast.success(t("auth.signedOut"));
+            sileo.success({ title: t("auth.signedOut") });
     } finally {
       setBusy(false);
     }

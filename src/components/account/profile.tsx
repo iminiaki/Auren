@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BadgeCheck, Loader2, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 import { AccountSecurity } from "@/components/account-security";
 import { SectionHeader } from "@/components/account/shared";
@@ -100,7 +100,7 @@ function NameForm(props: { firstName: string; lastName: string }) {
     setError(null);
     try {
       await updateProfile({ firstName, lastName });
-      toast.success("Name updated");
+      sileo.success({ title: "Name updated" });
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeftRight, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { AssetIcon, EmptyState, formatWhen, SectionHeader, StatusPill, type Navigate } from "@/components/account/shared";
@@ -74,12 +74,13 @@ export function TradeTab({ initialAsset, onNavigate }: { initialAsset?: string |
         body: { side, asset, amount },
       });
       const d = res.data;
-      toast.success(
-        side === "buy"
-          ? `Bought ${formatAmount(d.baseAmount, a)} ${a.symbol}`
-          : `Sold for ${formatAmount(d.quoteAmount, usdt)} USDT`,
-        { description: `Filled at ${formatPrice(d.price)}` },
-      );
+      sileo.success({
+        title:
+          side === "buy"
+            ? `Bought ${formatAmount(d.baseAmount, a)} ${a.symbol}`
+            : `Sold for ${formatAmount(d.quoteAmount, usdt)} USDT`,
+        description: `Filled at ${formatPrice(d.price)}`,
+      });
       setAmount("");
       await refresh();
     } catch (err) {

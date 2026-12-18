@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Star } from "lucide-react";
-import { toast } from "sonner";
+import { sileo } from "sileo";
 
 import { EmptyState, SectionHeader, type Navigate } from "@/components/account/shared";
 import { authErrorMessage } from "@/components/auth/auth-errors";
@@ -83,7 +83,7 @@ export function WatchlistTab({ onNavigate }: { onNavigate: Navigate }) {
                   size="icon"
                   variant="ghost"
                   aria-label={`Remove ${name} from watchlist`}
-                  onClick={() => toggle(id).catch((err) => toast.error(authErrorMessage(err)))}
+                  onClick={() => toggle(id).catch((err) => sileo.error({ title: authErrorMessage(err) }))}
                 >
                   <Star className="size-4 fill-amber-400 text-amber-400" />
                 </Button>
