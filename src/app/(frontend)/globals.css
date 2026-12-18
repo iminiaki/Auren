@@ -368,3 +368,13 @@
     }
   }
 }
+
+/* Signed-in mobile "app mode": the bottom deck replaces the footer. */
+@media (max-width: 767px) {
+  body:has([data-app-deck]) [data-site-footer] {
+    display: none;
+  }
+  body:has([data-app-deck]) #main {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -3,7 +3,7 @@ import { Logo } from "@/components/logo";
 
 export function Footer() {
   return (
-    <footer className="mx-auto w-full max-w-7xl px-4 pb-4 pt-10 sm:px-6 lg:px-8">
+    <footer data-site-footer className="mx-auto w-full max-w-7xl px-4 pb-4 pt-10 sm:px-6 lg:px-8">
       <div className="overflow-hidden rounded-2xl border border-border/70 bg-background/70 shadow-lg shadow-black/5 backdrop-blur-xl supports-[backdrop-filter]:bg-background/55">
         <div className="flex flex-col gap-8 px-5 py-8 sm:px-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-xs space-y-3">

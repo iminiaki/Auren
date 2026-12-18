@@ -71,9 +71,9 @@ function AccountPageContent() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 md:space-y-10 md:py-10 lg:px-8">
-      <div className="space-y-4">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 md:space-y-10 md:py-10 lg:px-8">
+      <div className={cn("space-y-4", activeTab !== "overview" && "hidden md:block")}>
+        <nav aria-label="Breadcrumb" className="hidden items-center md:flex gap-1.5 text-sm text-muted-foreground">
           <Link href="/" className="hover:text-foreground">
             Home
           </Link>
@@ -89,7 +89,7 @@ function AccountPageContent() {
       </div>
 
       <div className="md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:items-start md:gap-x-12 lg:gap-x-16">
-        <nav aria-label="Account sections" className="border-b border-border/70 md:sticky md:top-24 md:self-start md:border-0">
+        <nav aria-label="Account sections" className="hidden border-b border-border/70 md:block md:sticky md:top-24 md:self-start md:border-0">
           <div
             ref={listRef}
             role="tablist"
@@ -158,7 +158,7 @@ function AccountPageContent() {
           </div>
         </nav>
 
-        <div className="min-h-[400px] min-w-0 pt-6 md:pt-1">
+        <div className="min-h-[400px] min-w-0 md:pt-1">
           <div key={activeTab} className="animate-in fade-in slide-in-from-bottom-1 duration-300">
             {activeTab === "overview" && <Overview onNavigate={navigate} />}
             {activeTab === "wallet" && <WalletTab action={searchParams.get("action")} onNavigate={navigate} />}

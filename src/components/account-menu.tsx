@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, LayoutDashboard, LogOut, Star, User2, Wallet } from "lucide-react";
+import { ArrowLeftRight, LayoutDashboard, LogOut, Settings, Star, User2, UserRound, Wallet } from "lucide-react";
 
 import { useAuth } from "@/components/auth-context";
 import { SignOutDialog } from "@/components/auth/sign-out-dialog";
@@ -88,6 +88,17 @@ export function AccountMenu() {
           <DropdownMenuItem asChild>
             <Link href="/account?tab=watchlist">
               <Star /> Watchlist
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link href="/account?tab=profile">
+              <UserRound /> Profile
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/account?tab=settings">
+              <Settings /> Settings
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
