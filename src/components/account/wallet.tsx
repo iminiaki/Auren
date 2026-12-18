@@ -83,13 +83,13 @@ export function WalletTab({ action, onNavigate }: { action?: string | null; onNa
               const h = portfolio?.holdings.find((x) => x.asset === a.id);
               const amount = h?.amount ?? 0;
               return (
-                <div key={a.id} className="flex items-center gap-3 px-5 py-3.5">
+                <div key={a.id} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
                   <AssetIcon asset={a.id} className="size-9" />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{a.symbol}</p>
                     <p className="truncate text-xs text-muted-foreground">{a.name}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     {isLoading ? (
                       <Skeleton className="h-5 w-20" />
                     ) : (
@@ -101,17 +101,29 @@ export function WalletTab({ action, onNavigate }: { action?: string | null; onNa
                       </>
                     )}
                   </div>
-                  <div className="ml-2 flex gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => setDialog({ mode: "deposit", asset: a.id })}>
-                      Deposit
+                  <div className="flex shrink-0 gap-1 sm:ml-2">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Deposit ${a.symbol}`}
+                      title="Deposit"
+                      className="max-sm:size-8 max-sm:p-0!"
+                      onClick={() => setDialog({ mode: "deposit", asset: a.id })}
+                    >
+                      <ArrowDownToLine />
+                      <span className="hidden sm:inline">Deposit</span>
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label={`Withdraw ${a.symbol}`}
+                      title="Withdraw"
+                      className="max-sm:size-8 max-sm:p-0!"
                       disabled={!amount}
                       onClick={() => setDialog({ mode: "withdraw", asset: a.id })}
                     >
-                      Withdraw
+                      <ArrowUpFromLine />
+                      <span className="hidden sm:inline">Withdraw</span>
                     </Button>
                   </div>
                 </div>
